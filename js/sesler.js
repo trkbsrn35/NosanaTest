@@ -88,35 +88,47 @@ const Ses = (() => {
   let calan = null;
   const hazirla = (dosya) => (parcalar[dosya] ||= fetch(dosya).then((y) => { if (!y.ok) throw y.status; return y.arrayBuffer(); })
     .then((v) => baglam.decodeAudioData(v)).catch(() => { delete parcalar[dosya]; return null; }));
+  const oynatici = new Audio(); // yedek: dosya doğrudan bilgisayardan açıldıysa fetch çalışmaz
+  let duzey = 0.5;              // müziğin o anki yüksekliği
+  function kis(yeni, sure = 0.5) {
+    duzey = yeni;
+    calan?.kisma?.gain.setTargetAtTime(yeni, baglam.currentTime, sure / 3);
+    oynatici.volume = yeni;
+  }
+  // bitti(true): parça sonuna geldi, bitti(false): susturuldu
   function sus(sure = 0.4) {
     if (!calan) return;
     const { kaynak, kisma, bitti } = calan;
     calan = null;
-    if (!kaynak) { bitti?.(); return; }
-    if (kisma) { kisma.gain.setTargetAtTime(0, baglam.currentTime, sure / 3); kaynak.stop(baglam.currentTime + sure); } else kaynak.pause();
-    bitti?.();
+    if (kisma) { kisma.gain.setTargetAtTime(0, baglam.currentTime, sure / 3); kaynak.stop(baglam.currentTime + sure); } else if (kaynak) kaynak.pause();
+    bitti?.(false);
   }
-  // Çalmaya başlayınca, kaçıncı saniyede olduğunu söyleyen bir saat döndürür
-  async function parcaCal(dosya, bitti) {
+  // Çalmaya başlayınca, parçanın kaçıncı saniyesinde olduğunu söyleyen bir saat döndürür
+  async function parcaCal(dosya, { bitti, dongu = false } = {}) {
     sus();
     if (!acik) return null;
     const bu = calan = { bitti }; // yüklenirken vazgeçilirse çalmasın
     const ses = baglam && await hazirla(dosya);
     if (calan !== bu || !acik) return null;
-    const sonu = () => { if (calan === bu) { calan = null; bitti?.(); } };
-    if (!ses) { // dosya doğrudan bilgisayardan açıldıysa fetch çalışmaz, düz oynatıcı kullan
-      const o = new Audio(dosya);
-      bu.kaynak = o; o.onended = sonu;
-      try { await o.play(); } catch { sonu(); return null; }
-      return () => o.currentTime;
+    const sonu = () => { if (calan === bu) { calan = null; bitti?.(true); } };
+    if (!ses) {
+      bu.kaynak = oynatici;
+      oynatici.src = dosya; oynatici.loop = dongu; oynatici.volume = duzey; oynatici.onended = sonu;
+      try { await oynatici.play(); } catch { if (calan === bu) { calan = null; bitti?.(false); } return null; }
+      return () => oynatici.currentTime;
     }
     bu.kaynak = baglam.createBufferSource(); bu.kisma = baglam.createGain();
-    bu.kaynak.buffer = ses; bu.kaynak.onended = sonu; bu.kisma.gain.value = 0.5;
+    bu.kaynak.buffer = ses; bu.kaynak.loop = dongu; bu.kaynak.onended = sonu; bu.kisma.gain.value = duzey;
     bu.kaynak.connect(bu.kisma).connect(cikis);
     const t0 = baglam.currentTime;
     bu.kaynak.start();
-    return () => baglam.currentTime - t0;
+    return () => (baglam.currentTime - t0) % ses.duration;
   }
+  // Telefon kilitlenince ya da başka sekmeye geçilince müzik beklesin
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) baglam?.suspend().catch(() => {}); else uyandir();
+    if (calan?.kaynak === oynatici) { if (document.hidden) oynatici.pause(); else oynatici.play().catch(() => {}); }
+  });
 
   // Tarayıcılar sese ancak ilk dokunuştan sonra izin verir
   function uyandir() {
@@ -130,7 +142,8 @@ const Ses = (() => {
   for (const olay of ['pointerdown', 'pointerup', 'keydown']) addEventListener(olay, uyandir, { capture: true, passive: true });
 
   return {
-    EFEKT, yolKur, sus, parcaCal,
+    EFEKT, yolKur, sus, kis, parcaCal,
+    get calanVar() { return Boolean(calan); },
     hazirla: (dosya) => { if (baglam) hazirla(dosya); },
     cal(ad, x) { if (acik && baglam && !document.hidden) EFEKT[ad](baglam, cikis, baglam.currentTime + 0.01, x); },
     get acik() { return acik; },

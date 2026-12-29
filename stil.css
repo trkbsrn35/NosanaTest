@@ -36,13 +36,14 @@ header h2 { font-size: clamp(30px, 4vw, 40px); text-shadow: 3px 3px 0 #0008; }
 
 main { display: grid; gap: 12px; }
 .sesdugme { padding: 6px 10px; min-width: 50px; display: grid; place-items: center; } #yardim { font-size: 34px; padding: 0; } .sesdugme .px { width: 28px; }
-#giris .sesdugme { position: absolute; right: 14px; top: 14px; z-index: 1; }
+#giris .sesdugme, #toren .sesdugme { position: absolute; right: 14px; top: 14px; z-index: 1; }
 #tahta { position: relative; overflow: hidden; height: min(calc((100vw - 16px) * 1.09), 100vh); align-self: start; background: linear-gradient(#58a7ea, #c4e7fb); }
 #etiketler { position: absolute; inset: 3px; pointer-events: none; }
 #etiketler div { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: .8; color: #fff; text-shadow: 2px 0 #17110d, -2px 0 #17110d, 0 2px #17110d, 0 -2px #17110d, 2px 2px #17110d, -2px 2px #17110d, 2px -2px #17110d, -2px -2px #17110d; }
 #etiketler small { font-size: inherit; color: var(--sari); }
 #etiketler.dar div { text-shadow: 1px 0 #17110d, -1px 0 #17110d, 0 1px #17110d, 0 -1px #17110d, 1px 1px #17110d, -1px 1px #17110d, 1px -1px #17110d, -1px -1px #17110d; }
 #at { position: absolute; left: 0; top: 0; font-size: clamp(22px, 2vw, 30px); padding: 4px 20px; white-space: nowrap; }
+#at { background: var(--renk, var(--yesil)); } #at.acikrenk { color: #2b1c02; text-shadow: none; }
 #at:disabled { visibility: hidden; }
 #yok3b { display: none; padding: 16px 16px 76px; color: #17110d; } .ucboyutsuz #yok3b { display: block; }
 .ucboyutsuz #tahta { height: auto; } .ucboyutsuz #at { left: 16px; top: auto; bottom: 14px; } .ucboyutsuz #etiketler { display: none; }
@@ -88,7 +89,7 @@ article li { display: flex; align-items: center; gap: 2px; font-size: 20px; line
 .odullu { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; font-size: 27px; } .odullu .px { width: 34px; } .odullu b { font-weight: 400; }
 #toren .siralama { width: 100%; text-align: left; } #toren ol.siralama { min-width: 210px; } .siralama.kucuk { grid-template-columns: 1fr 1fr; gap: 4px 16px; } .siralama.kucuk li { font-size: 19px; gap: 6px; }
 #torenDugme { position: relative; margin: 0; justify-content: center; } #torenDugme button { font-size: 28px; min-height: 56px; padding: 8px 28px; }
-@media (max-height: 480px) { #torenYazi { max-width: 36%; max-height: 100%; } #toren { display: grid; grid-template: 1fr / 1fr; } #torenYazi { grid-area: 1 / 1; justify-self: start; align-self: start; } #torenDugme { grid-area: 1 / 1; justify-self: end; align-self: end; } #torenDugme button { font-size: 22px; min-height: 46px; padding: 6px 16px; } }
+@media (max-height: 480px) { #torenYazi { max-width: 36%; max-height: 100%; } .siralama.kucuk { grid-template-columns: 1fr; gap: 2px; } .siralama.kucuk li { font-size: 17px; } .siralama.kucuk .px { width: 20px; } #toren { display: grid; grid-template: 1fr / 1fr; } #torenYazi { grid-area: 1 / 1; justify-self: start; align-self: start; } #torenDugme { grid-area: 1 / 1; justify-self: end; align-self: end; } #torenDugme button { font-size: 22px; min-height: 46px; padding: 6px 16px; } }
 #bitirSor { width: min(440px, calc(100vw - 20px)); } #bitirSor p { margin-top: 10px; }
 .siralama { display: grid; gap: 6px; } .siralama li { display: flex; align-items: center; gap: 10px; font-size: 21px; } .siralama .px { width: 28px; } .siralama span { flex: 1; } .siralama b { font-weight: 400; }
 
@@ -131,10 +132,10 @@ input { font: inherit; min-height: 46px; width: 100%; padding: 6px 12px; border-
 @media (max-width: 679px) {
   #giris { background: linear-gradient(#58a7ea, #b9e2fa 75%, #d8f0fc); }
   main { padding: 6px 8px; } #tahta { border-width: 2px; box-shadow: none; }
-  #at { min-height: 44px; }
+  #at { min-height: 44px; padding: 4px 14px; }
   #bitir { font-size: 19px; padding: 4px 9px; white-space: nowrap; } .sesdugme { min-width: 44px; padding: 4px 7px; }
   header { padding-inline: 8px; gap: 6px; } header h2 { font-size: 25px; } header > div { gap: 5px; }
-  #giris .sesdugme { top: auto; bottom: 14px; }
+  #giris .sesdugme { top: auto; bottom: 14px; } #toren .sesdugme { top: auto; right: 10px; bottom: 136px; }
   #kapak button { font-size: 27px; min-height: 54px; padding: 8px 18px; } #kapak #bonus { gap: 8px; padding-inline: 14px; } #bonus .px { width: 26px; }
   dialog { padding: 14px; }
 }

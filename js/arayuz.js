@@ -120,6 +120,8 @@
     oyuncularCiz();
     panelCiz();
     $('#at').disabled = !zarBekliyor();
+    $('#at').style.setProperty('--renk', Cizim.OYUNCU[d.sira][0]);
+    $('#at').classList.toggle('acikrenk', d.sira === 3 || d.sira === 5); // turuncu ve sarıda koyu yazı okunur
     $('#bitir').hidden = d.asama === 'bitti';
     $('#gunluk').innerHTML = [...d.gunluk].reverse().map((g) =>
       `<li><b style="color:color-mix(in srgb, ${Cizim.OYUNCU[g.oyuncu][0]} 55%, #fff)">${esc(d.oyuncular[g.oyuncu].ad)}</b> ${esc(g.metin.replace(`${d.oyuncular[g.oyuncu].ad} `, ''))}</li>`).join('') || '<li>Oyun yeni başladı. İlk zarı atın.</li>';
@@ -166,7 +168,11 @@
 
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (b?.matches('[data-ses]')) { Ses.degistir(); sesDugmeleri(); return; }
+    if (b?.matches('[data-ses]')) {
+      Ses.degistir(); sesDugmeleri();
+      if (acikEkran === 'toren' && Ses.acik && !Ses.calanVar) sarkiyiDondur(); // törende ses açılınca müzik de gelsin
+      return;
+    }
     if (b?.id === 'yardim') { Ses.cal('tik'); $('#bilgi').showModal(); return; }
     if (!b || hareketli) return;
     if (b.dataset.ad) { Ses.cal('tik'); oyundaIsimAc(Number(b.dataset.ad)); return; }
@@ -216,12 +222,21 @@
     kazananiGoster(Motor.odulleriSec(d));
   }
 
-  // Kazanan kürsüye çıkarken Oğuzhan'ın şarkısının nakaratı çalar, madenciler ona uyar
+  // Törenin müziği Oğuzhan'ın şarkısı: kazanan kürsüye çıkarken nakarat, ardından tören kapanana kadar
+  // şarkının tamamı döner. Madenciler hep vuruşa uyar. Ödül açıklanırken kısılır, alkış duyulsun.
+  const MUZIK = { acik: 0.5, kisik: 0.16 };
+  async function torenMuzigi({ dosya, baslangic = 0 }, secenek) {
+    const { vurus, ilkVurus } = AYARLAR.sarki;
+    const saat = await Ses.parcaCal(dosya, secenek);
+    if (saat) Sahne.dans(() => ((saat() + baslangic - ilkVurus) * vurus) / 60);
+    return saat;
+  }
+  const sarkiyiDondur = () => torenMuzigi(AYARLAR.sarki, { dongu: true, bitti: () => Sahne.dans(null) });
   async function nakaratCal() {
     if (acikEkran !== 'toren') return;
-    const { vurus, ilkVurus } = AYARLAR.sarki;
-    const saat = await Ses.parcaCal(AYARLAR.nakarat.dosya, () => Sahne.dans(null));
-    if (saat) Sahne.dans(() => ((saat() + AYARLAR.nakarat.baslangic - ilkVurus) * vurus) / 60);
+    Ses.kis(MUZIK.acik);
+    const saat = await torenMuzigi(AYARLAR.nakarat, { bitti: (sonunda) => { Sahne.dans(null); if (sonunda && acikEkran === 'toren') sarkiyiDondur(); } });
+    if (saat) Ses.hazirla(AYARLAR.sarki.dosya); // nakarat çalarken gerisi insin
     else if (acikEkran === 'toren') Ses.cal('kazandi');
   }
 
@@ -244,9 +259,11 @@
       <ol class="siralama">${satirlar}</ol>`, oduller.length ? [['Ödül töreni', 'ana', () => odulGoster(oduller, 0)]] : SON_DUGMELER);
   }
 
+  let muzikAc;
   async function odulGoster(oduller, n) {
     const o = oduller[n];
-    Ses.sus();
+    clearTimeout(muzikAc);
+    Ses.kis(MUZIK.kisik, 0.3);
     torenEkrani(`<p>Ödül ${n + 1} / ${oduller.length}</p><h2>${o.ad}</h2>`, []);
     Ses.cal('kart');
     await bekle(900);
@@ -254,6 +271,8 @@
     Ses.cal('alkis');
     await Sahne.odulVer(o.kimler);
     if (acikEkran !== 'toren') return;
+    clearTimeout(muzikAc);
+    muzikAc = setTimeout(() => Ses.kis(MUZIK.acik, 1.2), 900); // alkış bitince müzik yükselir
     torenEkrani(`<p>Ödül ${n + 1} / ${oduller.length}</p><h2>${o.ad}</h2><p class="odullu">${o.kimler.map((i) => Cizim.piyon(i)).join('')}<b>${adlar(o.kimler)}</b></p><p>${o.metin}</p>`,
       [n + 1 < oduller.length ? ['Sıradaki ödül', 'ana', () => odulGoster(oduller, n + 1)] : ['Bütün sonuçlar', 'ana', () => torenSonu(oduller)]]);
   }
