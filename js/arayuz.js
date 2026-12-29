@@ -251,7 +251,27 @@
       <ul class="siralama kucuk">${oduller.map((o) => `<li>${o.kimler.map((i) => Cizim.piyon(i)).join('')}<span>${o.ad}</span></li>`).join('')}</ul><p>Ödüller sadece eğlence için, puanı değiştirmez.</p>`, SON_DUGMELER);
   }
 
+  // ---- Bonus: Oğuzhan'ın yazdığı şarkı. Dosya ancak düğmeye basılınca iner. ----
+  const sarki = new Audio();
+  sarki.preload = 'none';
+  sarki.src = AYARLAR.sarki.dosya;
+  function bonusCiz(yazi) {
+    const caliyor = !sarki.paused;
+    $('#bonus').innerHTML = `${Cizim.simge(caliyor ? 'durdur' : 'nota')}<span>${yazi || 'Bonus'}</span>`;
+    $('#bonus').setAttribute('aria-pressed', caliyor);
+    $('#bonus').title = caliyor ? 'Şarkıyı durdur' : "Oğuzhan'ın yazdığı şarkıyı çal";
+    Sahne.dans(caliyor ? () => ((sarki.currentTime - AYARLAR.sarki.ilkVurus) * AYARLAR.sarki.vurus) / 60 : null);
+  }
+  $('#bonus').onclick = () => {
+    if (!sarki.paused) { sarki.pause(); return; }
+    if (!Ses.acik) { Ses.degistir(); sesDugmeleri(); } // şarkıyı isteyen duymak ister
+    sarki.play().catch((e) => { if (e.name !== 'AbortError') bonusCiz('Şarkı açılamadı'); });
+  };
+  for (const olay of ['play', 'pause', 'ended']) sarki.addEventListener(olay, () => bonusCiz());
+  bonusCiz();
+
   function sesDugmeleri() {
+    sarki.muted = !Ses.acik;
     document.querySelectorAll('[data-ses]').forEach((b) => {
       b.innerHTML = Cizim.ses(Ses.acik);
       b.setAttribute('aria-label', Ses.acik ? 'Sesi kapat' : 'Sesi aç');
@@ -314,6 +334,7 @@
   // Ekranlar arasında geçiş: 'giris', 'oyun', 'toren'
   function ekran(ad) {
     acikEkran = ad;
+    if (ad !== 'giris') sarki.pause(); // oyunda kendi sesleri duyulsun
     for (const e of ['giris', 'oyun', 'toren']) $(`#${e}`).hidden = e !== ad;
     if (ad === 'giris') {
       $('#devam').hidden = !yarimOyun();

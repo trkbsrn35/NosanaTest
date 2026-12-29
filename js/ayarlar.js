@@ -6,6 +6,7 @@ const AYARLAR = {
   baslangicParasi: 200, // herkes oyuna bu parayla başlar
   baslangictanGecme: 0, // Başlangıç'tan her geçişte kazanılan para (0 = kapalı)
   turMasrafi: 0,        // Başlangıç'tan her geçişte ödenen masraf (0 = kapalı)
+  sarki: { dosya: 'muzik/salla-kaz.mp3', vurus: 97, ilkVurus: 0.58 }, // Bonus düğmesindeki şarkı. Dans için: dakikadaki vuruş ve ilk vuruşun saniyesi
   zarSayisi: 1,
   kutuFiyati: 50,       // mağazadaki şans kutusu
   kazmaDegerOrani: 0.5, // kazmalar satılmaz; oyun sonunda zenginliğe fiyatının yarısı sayılır

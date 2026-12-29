@@ -68,6 +68,8 @@ const Cizim = (() => {
     soru: ['.wwwwww.', 'wwwwwwww', 'ww....ww', '......ww', '....www.', '...ww...', '...ww...', '........', '...ww...', '...ww...'],
     hoparlor: ['.....w......', '....ww..w...', '...www...w..', 'wwwwww.w..w.', 'wwwwww..w.w.', 'wwwwww..w.w.', 'wwwwww..w.w.', 'wwwwww.w..w.', '...www...w..', '....ww..w...', '.....w......', '............'],
     sessiz: ['.....w......', '....ww......', '...www......', 'wwwwww.r...r', 'wwwwww..r.r.', 'wwwwww...r..', 'wwwwww..r.r.', 'wwwwww.r...r', '...www......', '....ww......', '.....w......', '............'],
+    nota: ['....wwwwwwww', '....wwwwwwww', '....w......w', '....w......w', '....w......w', '....w......w', '....w......w', '.wwww...wwww', 'wwwww..wwwww', 'wwwww..wwwww', '.www....www.', '............'],
+    durdur: ['............', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '............'],
     ev: ['.....rr.....', '....rrrr....', '...rrrrrr...', '..rrrrrrrr..', '.rrrrrrrrrr.', 'rrrrrrrrrrrr', '.wwwwwwwwww.', '.ww..wwwwww.', '.ww..ww..ww.', '.wwwwww..ww.', '.wwwwww..ww.', '.wwwwww..ww.'],
     bayrak: ['.k..........', '.kwwww...ww.', '.kwwwwwwwww.', '.kwwwwwwwww.', '.kwwwwwwwww.', '.kwwwwwwwww.', '.kww..wwwww.', '.k......www.', '.k..........', '.k..........', '.k..........', '.k..........'],
     kupa: ['.yyyyyyyyy.', 'yyYyyyyyoyy', 'y.Yyyyyyo.y', 'y.Yyyyyyo.y', '.yYyyyyyoy.', '...yyyyo...', '....yyo....', '.....y.....', '.....y.....', '...ooooo...', '...ooooo...'],

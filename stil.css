@@ -27,6 +27,7 @@ canvas { display: block; touch-action: pan-y; }
 #ad canvas { image-rendering: pixelated; height: clamp(74px, 11.5vw, 150px); }
 #kapak p { max-width: 21em; font-size: clamp(21px, 2.2vw, 26px); line-height: 1.15; background: #17110dd9; padding: 10px 18px; text-wrap: balance; }
 #kapak .dugmeler { justify-content: center; margin: 0; }
+#kapak #bonus { display: flex; align-items: center; gap: 12px; padding-inline: 22px; background: #7a3fb0; } #bonus .px { width: 32px; } #bonus[aria-pressed=true] { background: #b83268; }
 
 header, main { padding: 10px 14px; }
 header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 0; }
@@ -117,6 +118,7 @@ input { font: inherit; min-height: 46px; width: 100%; padding: 6px 12px; border-
   #bitir { font-size: 19px; padding: 4px 9px; white-space: nowrap; } .sesdugme { min-width: 44px; padding: 4px 7px; }
   header { padding-inline: 8px; gap: 6px; } header h2 { font-size: 25px; } header > div { gap: 5px; }
   #giris .sesdugme { top: auto; bottom: 14px; }
+  #kapak button { font-size: 27px; min-height: 54px; padding: 8px 18px; } #kapak #bonus { gap: 8px; padding-inline: 14px; } #bonus .px { width: 26px; }
   dialog { padding: 14px; }
 }
 @media (max-width: 440px) { #merdiven li { gap: 7px; grid-template-columns: 28px 1fr auto 8em; } }

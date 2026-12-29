@@ -40,7 +40,7 @@ const Sahne = (() => {
   let ada, adaOlcu, tahtaGrubu, piyonlar = [], zarlar = [], cevherler = {}, donenler = [], vagon, isaret, ok, cekilen, alevler = [], bulutlar = [];
   let kareler = [], etiketler = [], yazilar = [], dugme, sonZar = [6], sonBatan = [], sonSira = -1, sonTahta;
   let kirintilar = [], kirintiAgi;
-  let savrulma = 0, surukleme = null;
+  let savrulma = 0, surukleme = null, dansSaati = null;
   const gecisler = new Set();
 
   // ---- Kutu yığını: birçok kutuyu tek geometriye toplar, böylece telefon da rahat çizer ----
@@ -583,7 +583,16 @@ const Sahne = (() => {
     if (ok.visible) { const p = ok.userData.p; ok.position.set(p.position.x, p.position.y + 30 * p.scale.x + 3 + Math.abs(Math.sin(s * 3.5)) * 4, p.position.z); }
     if (kip === 'giris') {
       vagon.position.z = 6 + Math.sin(s * 0.5) * 14; // tünelden çıkıp girer
-      piyonlar.forEach((p) => {
+      piyonlar.forEach((p, i) => {
+        const v = dansSaati?.(); // şarkı çalıyorsa kaçıncı vuruştayız
+        p.rotation.z = v === undefined ? 0 : Math.sin(v * Math.PI) * 0.12;
+        if (v !== undefined) {
+          p.position.y = UST + Math.abs(Math.sin(v * Math.PI)) * (i % 2 ? 7 : 4);
+          const el = Math.floor(v / 4 + i / 2) % 2; // dört vuruşta bir kol değiştirirler
+          p.userData.sagK.rotation.x = el ? -2.6 + Math.sin(v * Math.PI * 2) * 0.4 : -0.5;
+          p.userData.solK.rotation.x = el ? -0.5 : -2.6 - Math.sin(v * Math.PI * 2) * 0.4;
+          return;
+        }
         const f = (s * 0.9 + p.userData.faz) % 6; // sırayla kazma sallarlar
         p.userData.sagK.rotation.x = f < 1.5 ? -2.4 * Math.abs(Math.sin(f * 2 * Math.PI / 1.5)) - 0.2 : -0.2;
         p.userData.solK.rotation.x = Math.sin(s * 2 + p.userData.faz) * 0.12;
@@ -738,6 +747,7 @@ const Sahne = (() => {
   }
 
   return {
+    dans: (saat) => { dansSaati = saat; }, // giriş sayfasındaki madenciler şarkıyla dans eder
     goster, etiketle, kursuyeCik, odulVer, yuru, kaz, kartCek, zarlariKoy, zarYuvarla,
     yerlestir: (...a) => { if (calisiyor) { piyonlariYerlestir(...a); if (hareketsiz.matches) { const p = ok.userData.p; if (p) ok.position.set(p.position.x, p.position.y + 30 * p.scale.x + 3, p.position.z); boya(); } } },
     aletler: (seviyeler) => { if (calisiyor) seviyeler.forEach((s, i) => aletVer(piyonlar[i], KAZMA_SIRASI[s])); },
