@@ -2,14 +2,18 @@
 const AYAR = require('../js/ayarlar.js');
 const M = require('../js/motor.js');
 
-// Basit oyuncu: kuyumcuda her madeni satar, mağazada alabildiği her kazmayı alır.
+// Basit oyuncu: kuyumcuda her madeni satar, alabildiği her kazmayı alır, dolandırıcıyı hemen kullanır,
+// birikim kartını kuyumcuya gelince bozdurur, cezadan her zaman kurtulur.
 function oyna(ayar, enFazlaTur) {
   const d = M.yeniOyun(['A', 'B'], ayar);
   const kazma = {};
   while (d.asama !== 'bitti' && d.hamle <= enFazlaTur * 2) {
     M.zarAt(d);
+    M.cezaKarari(d, true);
     if (d.asama === 'bitti') break;
     const o = M.siradaki(d);
+    M.kartKullan(d, 'dolandirici');
+    if (M.kare(d) === 'kuyumcu') M.kartKullan(d, 'birikim');
     for (const m in o.madenler) M.madenSat(d, m, o.madenler[m]);
     for (const k in ayar.kazmalar) if (M.kazmaAl(d, k)) kazma[d.sira + k] ??= Math.ceil(d.hamle / 2);
     M.sirayiBitir(d);
@@ -36,4 +40,6 @@ module.exports = { olc };
 if (require.main === module) {
   olc('Şimdiki ayarlar');
   for (const turMasrafi of [50, 100, 150]) olc(`Başlangıç'tan her geçişte ${turMasrafi} lira masraf olsaydı`, { turMasrafi });
+  const paraCezasi = (tutar) => [1, 2, 3].map((n) => ({ id: `para${n}`, tur: 'ceza', metin: '', etki: { para: -tutar } }));
+  for (const t of [100, 200, 300]) olc(`Desteye 3 tane "${t} TL öde" kartı eklenseydi`, { kartlar: [...AYAR.kartlar, ...paraCezasi(t)] });
 }

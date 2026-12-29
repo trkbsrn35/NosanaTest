@@ -10,7 +10,7 @@ function gel(d, tur, rnd = zar(1)) {
   M.siradaki(d).yer = d.ayar.tahta.indexOf(tur) - 1;
   return M.zarAt(d, rnd);
 }
-const kartla = (kart) => yeni({ sansKartlari: [kart] });
+const kartla = (kart) => yeni({ kartlar: [{ id: 'x', tur: 'odul', metin: '', ...kart }] });
 
 test('tahtada anlatılan sayıda kare var', () => {
   const say = {};
@@ -63,12 +63,12 @@ test('mağazada kazmalar sırayla ve parayla alınır', () => {
 });
 
 test('ödeyemeyen önce mallarını satar, sonra batar', () => {
-  let d = kartla({ metin: '', para: -100 });
+  let d = kartla({ etki: { para: -100 } });
   d.oyuncular[0].para = 60; d.oyuncular[0].madenler.bakir = 1;
   gel(d, 'sans');
   assert.equal(d.oyuncular[0].para, 10);
   assert.equal(d.asama, 'karar');
-  d = kartla({ metin: '', para: -100 });
+  d = kartla({ etki: { para: -100 } });
   d.oyuncular[0].para = 99;
   gel(d, 'sans');
   assert.equal(d.asama, 'bitti');
@@ -76,16 +76,8 @@ test('ödeyemeyen önce mallarını satar, sonra batar', () => {
   assert.equal(M.sirayiBitir(d), false);
 });
 
-test('şans kartı kuyumcuya götürür ve satış yapılabilir', () => {
-  const d = kartla({ metin: '', git: 'kuyumcu' });
-  d.oyuncular[0].madenler.komur = 1;
-  const yol = gel(d, 'sans');
-  assert.deepEqual(yol, [2, 3, 4, 5]);
-  assert.ok(M.madenSat(d, 'komur'));
-});
-
 test('bekleyen oyuncunun sırası bir kez atlanır', () => {
-  const d = kartla({ metin: '', beklet: 1 });
+  const d = kartla({ etki: { beklet: 1 } });
   gel(d, 'sans'); M.sirayiBitir(d);
   assert.equal(d.sira, 1);
   gel(d, 'bos'); M.sirayiBitir(d);
@@ -110,4 +102,106 @@ test('tur masrafı Başlangıç geçilince alınır', () => {
   d.oyuncular[0].yer = 19;
   M.zarAt(d, zar(1));
   assert.equal(d.oyuncular[0].para, 80);
+});
+
+// ---- Çizilen kartlar ----
+// İlk soru işaretine getirip istenen kartı çektirir; sonraki: karttaki zar için gelecek sayı
+function cek(id, hazirla = () => {}, sonraki = 1) {
+  const d = yeni();
+  hazirla(d, d.oyuncular[0], d.oyuncular[1]);
+  d.deste = [id];
+  let n = 0;
+  gel(d, 'sans', () => (n++ ? zar(sonraki)() : zar(1)()));
+  return [d, d.oyuncular[0], d.oyuncular[1]];
+}
+
+test('tahta fotoğraftaki sırada', () => {
+  assert.equal(AYAR.tahta.join(' '), 'baslangic komur bakir komur bos altin sans komur kuyumcu sans bor komur bakir magaza sans bakir bos sans kuyumcu elmas');
+});
+
+test('9 ödül, 5 ceza, 1 soru kartı var; deste bitmeden kart tekrar gelmez', () => {
+  const say = (t) => AYAR.kartlar.filter((k) => k.tur === t).length;
+  assert.deepEqual([say('odul'), say('ceza'), say('soru')], [9, 5, 1]);
+  const d = yeni();
+  d.oyuncular[1].kartlar = [{ id: 'polis', tur: 0 }];
+  let ilk = true;
+  gel(d, 'sans', () => { if (!ilk) return Math.random(); ilk = false; return 0; });
+  assert.equal(d.deste.length, 13);
+  assert.ok(!d.deste.includes('polis'));
+});
+
+test('ödül kartları', () => {
+  let [d, o] = cek('kampanya', (_, a) => { a.kazmalar = ['tahta']; });
+  assert.deepEqual(o.kazmalar, ['tahta', 'tas']);
+  [d, o] = cek('ilerle');
+  assert.equal(o.yer, 0); assert.equal(o.madenler.komur, 2);
+  [d, o] = cek('zam'); assert.equal(o.para, 300);
+  [d, o] = cek('gokten'); assert.equal(o.madenler.bakir, 1);
+  [d, o] = cek('zarKomur', undefined, 5); assert.equal(o.madenler.komur, 5);
+  assert.equal(d.asama, 'karar');
+});
+
+test('ceza kartları', () => {
+  const mal = (_, a) => { a.madenler.komur = 1; a.madenler.elmas = 1; a.kazmalar = ['tahta', 'tas']; };
+  let [d, o, r] = cek('kisiyeVer', mal);
+  assert.deepEqual([o.madenler.komur, r.madenler.komur, o.madenler.elmas], [0, 1, 1]);
+  [d, o, r] = cek('sirket', mal); assert.deepEqual([o.madenler.komur, r.madenler.komur], [0, 0]);
+  [d, o] = cek('dusur', mal); assert.deepEqual(o.kazmalar, ['tahta']);
+  [d, o] = cek('cezali'); assert.equal(o.beklet, 1);
+  [d, o] = cek('kisiyeVer'); assert.equal(d.asama, 'karar', 'madeni yoksa bir şey olmaz');
+});
+
+test('2 kare geri gidince çıkan maden alınmaz', () => {
+  const d = yeni();
+  d.oyuncular[0].yer = 8; // sıradaki soru işareti 9. karede, iki gerisi kömür
+  d.deste = ['geri'];
+  assert.deepEqual(M.zarAt(d, zar(1)), [9, 8, 7]);
+  assert.equal(d.oyuncular[0].madenler.komur, 0);
+});
+
+test('soru kartı: tek sayı bakır verdirir, çift sayı bakır aldırır', () => {
+  const bakirlar = (_, a, b) => { a.madenler.bakir = 1; b.madenler.bakir = 1; };
+  let [, o, r] = cek('tekCift', bakirlar, 3);
+  assert.deepEqual([o.madenler.bakir, r.madenler.bakir], [0, 2]);
+  [, o, r] = cek('tekCift', bakirlar, 4);
+  assert.deepEqual([o.madenler.bakir, r.madenler.bakir], [2, 0]);
+});
+
+test('cezadan kurtul kartı sorulur ve cezayı siler', () => {
+  const kurtul = (_, a) => { a.kartlar = [{ id: 'kurtul', tur: 0 }]; a.kazmalar = ['tahta']; };
+  let [d, o] = cek('dusur', kurtul);
+  assert.equal(d.asama, 'ceza');
+  assert.equal(M.sirayiBitir(d), false);
+  M.cezaKarari(d, true);
+  assert.deepEqual([o.kazmalar.length, o.kartlar.length, d.asama], [1, 0, 'karar']);
+  [d, o] = cek('dusur', kurtul);
+  M.cezaKarari(d, false);
+  assert.deepEqual([o.kazmalar.length, o.kartlar.length], [0, 1]);
+  [d] = cek('sirket', kurtul);
+  assert.equal(d.asama, 'karar', 'kaybedecek madeni yoksa sorulmaz');
+});
+
+test('birikim kartı tutulan tur kadar kömür verir', () => {
+  const [d, o] = cek('birikim');
+  assert.equal(M.kartKullan(d, 'birikim'), false);
+  for (let i = 0; i < 3; i++) {
+    M.sirayiBitir(d); gel(d, 'bos'); M.sirayiBitir(d);
+    if (i < 2) gel(d, 'bos');
+  }
+  assert.ok(M.kartKullan(d, 'birikim'));
+  assert.equal(o.madenler.komur, 3);
+  assert.equal(o.kartlar.length, 0);
+});
+
+test('dolandırıcı en değerli madeni alır, polis onu yakalar', () => {
+  const d = yeni();
+  const [o, r] = d.oyuncular;
+  o.kartlar = [{ id: 'dolandirici', tur: 0 }];
+  assert.equal(M.kartKullan(d, 'dolandirici'), false, 'rakibin madeni yok');
+  r.madenler.komur = 1; r.madenler.altin = 1;
+  assert.ok(M.kartKullan(d, 'dolandirici'));
+  assert.deepEqual([o.madenler.altin, r.madenler.altin], [1, 0]);
+  o.kartlar = [{ id: 'dolandirici', tur: 0 }]; r.kartlar = [{ id: 'polis', tur: 0 }];
+  assert.ok(M.kartKullan(d, 'dolandirici'));
+  assert.deepEqual([r.madenler.komur, r.kartlar.length, o.kartlar.length, o.beklet], [1, 0, 0, 1]);
 });

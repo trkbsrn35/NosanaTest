@@ -27,32 +27,39 @@ const AYARLAR = {
     altin: { ad: 'Altın kazma', fiyat: 400, seviye: 4 },
   },
 
-  // 20 kare, Başlangıç'tan saat yönünde. SIRA GEÇİCİ: tahta fotoğrafına göre düzeltilecek.
+  // 20 kare, çizilen tahtadaki gibi: sol alttaki Başlangıç'tan yukarı çıkıp saat yönünde döner.
   tahta: [
-    'baslangic', 'komur', 'sans', 'bakir', 'komur',
-    'kuyumcu', 'sans', 'bakir', 'bor', 'bos',
-    'magaza', 'komur', 'sans', 'altin', 'bakir',
-    'kuyumcu', 'komur', 'bos', 'sans', 'elmas',
+    'baslangic', 'komur', 'bakir', 'komur', 'bos', 'altin', // sol kenar
+    'sans', 'komur', 'kuyumcu', 'sans',                     // üst kenar
+    'bor', 'komur', 'bakir', 'magaza', 'sans', 'bakir',     // sağ kenar
+    'bos', 'sans', 'kuyumcu', 'elmas',                      // alt kenar
   ],
 
   kareAdlari: {
     baslangic: 'Başlangıç', kuyumcu: 'Kuyumcu', magaza: 'Mağaza', sans: 'Şans', bos: 'Boş',
   },
 
-  // para: + kazanç, - ceza | maden: 1 adet kazan | madenKaybi: en değerli madenini kaybet
-  // git: o türden ilk kareye ilerle | beklet: kaç tur bekleyeceksin
-  sansKartlari: [
-    { metin: 'Eski bir sandıkta para buldun.', para: 50 },
-    { metin: 'Yılın madencisi seçildin!', para: 100 },
-    { metin: 'Yolda bir parça kömür buldun.', maden: 'komur' },
-    { metin: 'Bir arkadaşın sana bakır hediye etti.', maden: 'bakir' },
-    { metin: 'Kuyumcu seni çağırıyor.', git: 'kuyumcu' },
-    { metin: 'Mağazada yeni ürünler var, hemen git.', git: 'magaza' },
-    { metin: 'Vagonun tekerleği kırıldı.', para: -50 },
-    { metin: 'Madende su baskını var, pompa kirala.', para: -100 },
-    { metin: 'Baretini kaybettin, yenisini al.', para: -50 },
-    { metin: 'Çantan delinmiş! En değerli madenin düştü.', madenKaybi: 1 },
-    { metin: 'Tünel çöktü, yol açılana kadar bekle.', beklet: 1 },
+  // Soru işareti karesinde çekilen kartlar. Her karttan destede bir tane var.
+  // tur: 'odul', 'ceza' ya da 'soru' (zara göre ödül veya ceza)
+  // sakla: oyuncu kartı elinde tutar, sonra kullanır
+  // etki: para (+ kazanç, - ceza) | maden + adet | zarKadar | kampanya | git + maden + adet
+  //       madenVer ('rakip' ya da 'sirket') | geri | beklet | kazmaDusur | bakirVer | bakirAl
+  kartlar: [
+    { id: 'polis', tur: 'odul', ad: 'Polis kartı', sakla: true, metin: 'Elinde tut: Dolandırıcı sana gelirse onu yakalar.' },
+    { id: 'dolandirici', tur: 'odul', ad: 'Dolandırıcı kartı', sakla: true, metin: 'İstediğin zaman kullan: Rakibinin en değerli madenini al.' },
+    { id: 'kurtul', tur: 'odul', ad: 'Cezadan kurtul kartı', sakla: true, metin: 'Elinde tut: Bir cezadan kurtulmanı sağlar.' },
+    { id: 'birikim', tur: 'odul', ad: 'Birikim kartı', sakla: true, metin: 'Tuttuğun tur kadar kömür kazanırsın.' },
+    { id: 'kampanya', tur: 'odul', metin: 'Kazma şirketi kampanya yaptı, kazmanın seviyesi arttı!', etki: { kampanya: true } },
+    { id: 'ilerle', tur: 'odul', metin: 'Başlangıç noktasına ilerle ama 2 katı kömür al.', etki: { git: 'baslangic', maden: 'komur', adet: 2 } },
+    { id: 'zam', tur: 'odul', metin: 'Asgari ücrete zam yapıldı, 200 TL al.', etki: { para: 200 } },
+    { id: 'gokten', tur: 'odul', metin: 'Gökten bakır yağıyor, 1 tane al :)', etki: { maden: 'bakir', adet: 1 } },
+    { id: 'zarKomur', tur: 'odul', metin: 'Zarı at, kaç gelirse o kadar kömür al.', etki: { zarKadar: 'komur' } },
+    { id: 'kisiyeVer', tur: 'ceza', metin: 'Seçtiğin kişiye 1 maden ver.', etki: { madenVer: 'rakip' } },
+    { id: 'sirket', tur: 'ceza', metin: 'Madencilik şirketine 1 maden geri bırak.', etki: { madenVer: 'sirket' } },
+    { id: 'geri', tur: 'ceza', metin: '2 kare geri git. Maden çıkarsa alamazsın.', etki: { geri: 2 } },
+    { id: 'cezali', tur: 'ceza', metin: '1 tur cezalısın.', etki: { beklet: 1 } },
+    { id: 'dusur', tur: 'ceza', metin: 'Kazma seviyeni düşür.', etki: { kazmaDusur: true } },
+    { id: 'tekCift', tur: 'soru', metin: 'Zarı at. Tek gelirse ceza: birine bakır ver. Çift gelirse ödül: birinden bakır al.', tek: { bakirVer: true }, cift: { bakirAl: true } },
   ],
 
   // Kutudan bunlardan biri eşit olasılıkla çıkar (null = boş kutu)

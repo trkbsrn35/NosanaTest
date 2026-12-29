@@ -33,8 +33,9 @@ const Cizim = (() => {
   const KARE = {
     baslangic: `<ellipse cx="22" cy="43" rx="14" ry="3" fill="#0003"/><path d="M13 5h4v38h-4z" fill="#f7ead7"/><path d="M17 7c8-4 14 4 24 0v17c-10 4-16-4-24 0z" fill="#e8453c"/><path d="M29 8c4 1 8 1 12-1v17c-4 2-8 2-12 1z" fill="#b52a2c"/>`,
     kuyumcu: `<ellipse cx="24" cy="44" rx="13" ry="3" fill="#0003"/><circle cx="24" cy="30" r="11.5" fill="none" stroke="#b97c0c" stroke-width="5"/><circle cx="24" cy="29.5" r="11.5" fill="none" stroke="#f9cc4d" stroke-width="3.5"/><path d="M17 4h14l5 6-12 11L12 10z" fill="#4fd2e2"/><path d="M31 4l5 6-12 11 4-11z" fill="#1b8fa6"/><path d="M17 4h7l-4 6h-8z" fill="#c5f7fb"/>`,
-    magaza: `<path d="M7 20h34v23H7z" fill="#f7ead7"/><path d="M27 20h14v23H27z" fill="#dcc3a2"/><path d="M12 26h12v17H12z" fill="#6b3b22"/><path d="M28 26h10v9H28z" fill="#4fb6c9"/><path d="M5 8h38l3 13H2z" fill="#e8453c"/><path d="M13 8h7l-1 13h-9zM28 8h7l3 13h-9z" fill="#fff3e2"/>`,
-    sans: `<ellipse cx="24" cy="43" rx="19" ry="3" fill="#0003"/><path d="M6 21h36v21H6z" fill="#a3602c"/><path d="M6 21C6 9 12 7 18 7h12c6 0 12 2 12 14z" fill="#c67c3e"/><path d="M34 21h8v21h-8zM36 9c4 2 6 5 6 12h-6z" fill="#7a431b"/><path d="M4 19h40v5H4z" fill="#f5bd2e"/><path d="M18 17h12v14H18z" fill="#f5bd2e"/><path d="M24 20a3 3 0 011.500 5.600V29h-3v-3.400A3 3 0 0124 20z" fill="#5d3a1c"/>`,
+    magaza: `<path d="M7 20h34v23H7z" fill="#f7ead7"/><path d="M27 20h14v23H27z" fill="#dcc3a2"/><path d="M12 26h12v17H12z" fill="#6b3b22"/><path d="M28 26h10v9H28z" fill="#4fb6c9"/><path d="M5 8h38l3 13H2z" fill="#8a6fc4"/><path d="M13 8h7l-1 13h-9zM28 8h7l3 13h-9z" fill="#a3ad3f"/>`,
+    sans: `<ellipse cx="24" cy="43" rx="9" ry="2.500" fill="#0003"/><path d="M13 17C13 8 18 4 25 4s12 4 12 11c0 9-9 9-9 16h-7c0-10 8-11 8-16 0-2-1-4-4-4s-5 2-5 6z" fill="#fffaf2"/><path d="M21 35h7v7h-7z" fill="#fffaf2"/>`,
+    kutu: `<ellipse cx="24" cy="43" rx="19" ry="3" fill="#0003"/><path d="M6 21h36v21H6z" fill="#a3602c"/><path d="M6 21C6 9 12 7 18 7h12c6 0 12 2 12 14z" fill="#c67c3e"/><path d="M34 21h8v21h-8zM36 9c4 2 6 5 6 12h-6z" fill="#7a431b"/><path d="M4 19h40v5H4z" fill="#f5bd2e"/><path d="M18 17h12v14H18z" fill="#f5bd2e"/><path d="M24 20a3 3 0 011.500 5.600V29h-3v-3.400A3 3 0 0124 20z" fill="#5d3a1c"/>`,
     bos: `<ellipse cx="25" cy="42" rx="17" ry="3" fill="#0002"/><path d="M10 41c0-8 4-11 9-11s9 4 9 11z" fill="#c79a6b"/><path d="M20 30c5 0 8 4 8 11h-7z" fill="#a37849"/><path d="M27 41c0-5 3-7 6-7s7 2 7 7z" fill="#d9b184"/><path d="M34 34c4 0 6 3 6 7h-5z" fill="#b38a5c"/>`,
   };
   const kare = (t) => (KARE[t] ? svg(KARE[t]) : maden(t));
@@ -52,7 +53,7 @@ const Cizim = (() => {
     NOKTA[n].map((p) => `<circle cx="${12 + (p % 3) * 12}" cy="${10.5 + Math.floor(p / 3) * 12}" r="4.200" fill="#3a1f2b"/>`).join('')}</svg>`;
 
   // Tahtanın ortasındaki dağ ve maden girişi
-  const manzara = `<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  const manzara = `<svg viewBox="62 0 306 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs><linearGradient id="gok" x2="0" y2="1"><stop stop-color="#f58f6c"/><stop offset="1" stop-color="#ffd9a0"/></linearGradient>
     <linearGradient id="dag" x2="0" y2="1"><stop stop-color="#a24f4a"/><stop offset="1" stop-color="#7a3440"/></linearGradient></defs>
     <path fill="url(#gok)" d="M0 0h400v400H0z"/><circle cx="292" cy="92" r="38" fill="#fff1cd"/>

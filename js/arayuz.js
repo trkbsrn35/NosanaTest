@@ -2,7 +2,7 @@
 {
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const KAYIT = 'maden-oyunu-1';
+  const KAYIT = 'maden-oyunu-2';
   const TERCIH = 'maden-oyunu-ayar-1';
   const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const sakla = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* kayıt kapalıysa oyun yine çalışır */ } };
@@ -13,12 +13,12 @@
 
   const kareAdi = (t) => (d.ayar.madenler[t] || { ad: d.ayar.kareAdlari[t] }).ad;
 
-  // 6x6 ızgaranın kenarı; 0 numara sol üst köşe, saat yönünde
+  // 5 sütun, 7 satırlık ızgaranın kenarı; 0 numara sol alt köşe, yukarı ve saat yönünde
   function hucre(i) {
-    if (i < 5) return [1, i + 1];
-    if (i < 10) return [i - 4, 6];
-    if (i < 15) return [6, 16 - i];
-    return [21 - i, 1];
+    if (i <= 6) return [7 - i, 1];
+    if (i <= 10) return [1, i - 5];
+    if (i <= 16) return [i - 9, 5];
+    return [7, 21 - i];
   }
 
   function tahtaCiz() {
@@ -26,7 +26,7 @@
       const [r, c] = hucre(i);
       const m = d.ayar.madenler[t];
       return `<div class="kare ${t}" data-i="${i}" style="grid-area:${r}/${c}">${Cizim.kare(t)}<b>${kareAdi(t)}</b>${m ? `<span>${m.deger}</span>` : ''}<i></i></div>`;
-    }).join('') + `<div id="orta">${Cizim.manzara}<div id="zarlar"></div><button id="at" class="ana">Zar at</button></div>`;
+    }).join('') + `<div id="orta">${Cizim.manzara}<div id="ust"><div id="deste">${Cizim.kare('sans')}<b>Şans kartları</b></div><div id="zarlar"></div></div><button id="at" class="ana">Zar at</button></div>`;
     $('#at').onclick = zarAt;
   }
 
@@ -51,17 +51,32 @@
         <h3>${Cizim.piyon(i)}<span>${esc(o.ad)}<small>${durum}</small></span></h3>
         <p class="para">${o.para} <small>lira</small></p>
         <ul>${madenler}</ul>
+        ${o.kartlar.length ? `<p class="eldekiler">${o.kartlar.map((k) => `<span>${Motor.kartBul(d, k.id).ad}</span>`).join('')}</p>` : ''}
         ${d.asama === 'bitti' || o.batti ? '' : `<button class="sade pes" data-pes="${i}" aria-pressed="${o.pes}">${o.pes ? 'Pes etti, geri al' : 'Pes et'}</button>`}
       </article>`;
     }).join('');
   }
+
+  const KART_TURU = { odul: 'Ödül kartı', ceza: 'Ceza kartı', soru: 'Ya ödül ya ceza' };
 
   const dugme = (veri, simge, ad, fiyat, acik = true) =>
     `<button class="satir" ${veri} ${acik ? '' : 'disabled'}>${simge}<span>${ad}</span><b>${fiyat}</b></button>`;
 
   function panelCiz() {
     const o = Motor.siradaki(d);
-    const olanlar = `<ul class="mesajlar">${d.mesajlar.map((m) => `<li class="${m.tur}">${esc(m.metin)}</li>`).join('')}</ul>`;
+    const olanlar = `<ul class="mesajlar">${d.mesajlar.map((m) => {
+      const kart = m.kart && Motor.kartBul(d, m.kart);
+      if (kart) return `<li class="kart k-${kart.tur}"><small>${KART_TURU[kart.tur]}</small>${kart.ad ? `<b>${esc(kart.ad)}</b>` : ''}${esc(kart.metin)}</li>`;
+      return `<li class="${m.tur}">${m.zar ? Cizim.zar(m.zar) : ''}${esc(m.metin)}</li>`;
+    }).join('')}</ul>`;
+    const kartlar = d.asama === 'bitti' || d.asama === 'ceza' ? '' : o.kartlar.map(({ id, tur }) => {
+      if (id === 'polis' || id === 'kurtul') return `<p class="bilgi"><b>${Motor.kartBul(d, id).ad}</b> elinde. Gerekince devreye girer.</p>`;
+      const acik = Motor.kartKullanilabilir(d, id);
+      const [ad, sag] = id === 'birikim'
+        ? ['Birikim kartını bozdur', `+${tur} kömür`]
+        : ['Dolandırıcı kartını kullan', acik ? '' : 'Rakipte maden yok'];
+      return dugme(`data-kart="${id}"`, Cizim.kare('sans'), ad, sag, acik);
+    }).join('');
     if (d.asama === 'bitti') {
       const satirlar = d.oyuncular.map((x) => `${esc(x.ad)}: ${Motor.zenginlik(d, x)} lira`).join(', ');
       $('#panel').innerHTML = `<h2>${d.kazanan === 'berabere' ? 'Berabere!' : `${esc(d.oyuncular[d.kazanan].ad)} kazandı!`}</h2>${olanlar}
@@ -69,7 +84,11 @@
       return;
     }
     if (d.asama === 'zar') {
-      $('#panel').innerHTML = `<h2>Sıra ${esc(o.ad)} oyuncusunda</h2>${olanlar}<p>Zarı at ve madene doğru ilerle.</p>`;
+      $('#panel').innerHTML = `<h2>Sıra ${esc(o.ad)} oyuncusunda</h2>${olanlar}<p>Zarı at ve madene doğru ilerle.</p>${kartlar}`;
+      return;
+    }
+    if (d.asama === 'ceza') {
+      $('#panel').innerHTML = `<h2>${esc(o.ad)}: ceza geldi!</h2>${olanlar}<button class="ana" data-karar="1">Cezadan kurtul kartını kullan</button><button class="sade" data-karar="0">Cezayı kabul et, kartı sakla</button>`;
       return;
     }
     const tur = Motor.kare(d);
@@ -84,9 +103,9 @@
     if (tur === 'magaza') {
       ic = Object.keys(d.ayar.kazmalar).filter((k) => !(d.ayar.kazmalar[k].seviye <= Motor.seviye(d, o))).map((k) =>
         dugme(`data-al="${k}"`, Cizim.kazma(k), d.ayar.kazmalar[k].ad, d.ayar.kazmalar[k].fiyat, Motor.kazmaAlinabilir(d, k))).join('')
-        + dugme('data-kutu', Cizim.kare('sans'), d.kutuAlindi ? 'Şans kutusu (bu tur aldın)' : 'Şans kutusu', d.ayar.kutuFiyati, !d.kutuAlindi && o.para >= d.ayar.kutuFiyati);
+        + dugme('data-kutu', Cizim.kare('kutu'), d.kutuAlindi ? 'Şans kutusu (bu tur aldın)' : 'Şans kutusu', d.ayar.kutuFiyati, !d.kutuAlindi && o.para >= d.ayar.kutuFiyati);
     }
-    $('#panel').innerHTML = `<h2>${esc(o.ad)}: ${kareAdi(tur)}</h2>${olanlar}${ic}<button class="${ic.includes('data-hepsi') ? 'sade' : 'ana'}" data-bitir>Sırayı bitir</button>`;
+    $('#panel').innerHTML = `<h2>${esc(o.ad)}: ${kareAdi(tur)}</h2>${olanlar}${ic}${kartlar}<button class="${ic.includes('data-hepsi') ? 'sade' : 'ana'}" data-bitir>Sırayı bitir</button>`;
   }
 
   function merdivenCiz() {
@@ -116,7 +135,6 @@
   async function zarAt() {
     if (hareketli || d.asama !== 'zar') return;
     const hizli = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const oyun = d;
     hareketli = true;
     $('#at').disabled = true;
     const yol = Motor.zarAt(d);
@@ -128,8 +146,15 @@
       }
       zarlariCiz(d.zar);
       await bekle(250);
+    }
+    await yuru(yol);
+  }
+
+  // Piyonu geçtiği karelerden yürütür, sonra ekranı yeniler
+  async function yuru(yol) {
+    hareketli = true;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       for (const y of yol) {
-        if (d !== oyun) break;
         yerler[d.sira] = y;
         piyonlariCiz();
         await bekle(190);
@@ -142,10 +167,17 @@
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || hareketli) return;
-    const { sat, ksat, al, pes } = b.dataset;
+    const { sat, ksat, al, pes, kart, karar } = b.dataset;
+    if (karar) {
+      const yol = Motor.cezaKarari(d, karar === '1');
+      sakla(KAYIT, d);
+      yuru(yol);
+      return;
+    }
     if (sat) Motor.madenSat(d, sat);
     else if (ksat) Motor.kazmaSat(d, ksat);
     else if (al) Motor.kazmaAl(d, al);
+    else if (kart) Motor.kartKullan(d, kart);
     else if (pes) Motor.pesEt(d, Number(pes));
     else if ('kutu' in b.dataset) Motor.kutuAl(d);
     else if ('hepsi' in b.dataset) {
