@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Maden oyunu</title>
+<meta name="claude:search" content="İki kişilik, aynı ekranda sırayla oynanan bir maden kazma masa oyunu. Zar atıp 20 karelik tahtada ilerlersin, maden kazar, kuyumcuda satar, mağazadan daha iyi kazma alırsın. Toprak renkli, çizimli bir tahtası var. Monopoly benzeri bir kutu oyunu; fiyatlar oyunun içinden değiştirilebilir.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header>
+  <h1>Maden oyunu</h1>
+  <button id="yeni" class="sade">Yeni oyun ve ayarlar</button>
+</header>
+
+<main>
+  <section id="tahta" aria-label="Oyun tahtası"></section>
+  <div id="yan">
+    <section id="oyuncular" aria-label="Oyuncular"></section>
+    <section id="panel" aria-live="polite"></section>
+  </div>
+</main>
+
+<section id="kazmalar">
+  <h2>Kazman geliştikçe daha değerli madenleri kazarsın</h2>
+  <ol id="merdiven"></ol>
+</section>
+
+<section id="alt">
+  <div>
+    <h2>Nasıl oynanır?</h2>
+    <ul>
+      <li>Sırayla zar atın. Maden karesine gelirsen ve kazman yetiyorsa 1 maden kazarsın.</li>
+      <li>Madenlerini ve kazmalarını yalnızca kuyumcuda satabilirsin.</li>
+      <li>Mağazadan sıradaki kazmayı ya da şans kutusunu alabilirsin.</li>
+      <li>Şans karesinde kart çekersin. Boş alanda hiçbir şey olmaz.</li>
+      <li>Borcunu ödeyemeyen batar ve oyunu kaybeder. İki oyuncu da pes ederse en zengin olan kazanır.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Neler oldu?</h2>
+    <ol id="gunluk"></ol>
+  </div>
+</section>
+
+<dialog id="ayarlar" aria-labelledby="ayarBaslik">
+  <form id="ayarForm" method="dialog">
+    <h2 id="ayarBaslik">Yeni oyun</h2>
+    <p>Fiyatları deneyerek en eğlenceli dengeyi bulun. Değişiklikler yeni oyunda geçerli olur.</p>
+    <div id="alanlar"></div>
+    <p id="uyari">Yeni oyun başlayınca şu anki oyun silinir.</p>
+    <div class="dugmeler">
+      <button type="submit" class="ana">Oyunu başlat</button>
+      <button type="button" id="varsayilan" class="sade">İlk değerlere dön</button>
+      <button type="button" id="vazgec" class="sade">Vazgeç</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/ayarlar.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/cizimler.js"></script>
+<script src="js/arayuz.js"></script>
+</body>
+</html>
