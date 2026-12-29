@@ -6,7 +6,6 @@ const Motor = (() => {
   const siradaki = (d) => d.oyuncular[d.sira];
   const kare = (d) => d.ayar.tahta[siradaki(d).yer];
   const seviye = (d, o) => Math.max(0, ...o.kazmalar.map((k) => d.ayar.kazmalar[k].seviye));
-  const kazmaSatisFiyati = (d, k) => Math.floor(d.ayar.kazmalar[k].fiyat * d.ayar.kazmaSatisOrani);
   const sec = (liste, rnd) => liste[Math.floor(rnd() * liste.length)];
 
   const zar1 = (rnd) => 1 + Math.floor(rnd() * 6);
@@ -17,6 +16,7 @@ const Motor = (() => {
   const eldekiMadenler = (d, o) => Object.keys(o.madenler).filter((m) => o.madenler[m] > 0)
     .sort((a, b) => d.ayar.madenler[a].deger - d.ayar.madenler[b].deger);
 
+  // onemsiz: yalnızca "Neler oldu?" listesinde görünür, paneli doldurmaz
   function yaz(d, tur, metin, ek) {
     d.mesajlar.push({ tur, metin, ...ek });
     d.gunluk.push({ oyuncu: d.sira, metin });
@@ -32,12 +32,13 @@ const Motor = (() => {
       })),
       sira: 0,
       hamle: 1,
-      asama: 'zar', // 'zar' -> ('ceza') -> ('hedef') -> 'karar' -> sıra değişir ... -> 'bitti'
+      asama: 'zar', // 'zar' -> ('kartzar') -> ('ceza') -> ('hedef') -> 'karar' -> sıra değişir ... -> 'bitti'
       deste: [],    // çekilmeyi bekleyen kartlar
-      bekleyen: null, // 'ceza' aşamasında: oyuncunun kabul edeceği ya da kurtulacağı ceza
+      bekleyen: null, // 'ceza' aşamasında: kabul edilecek ya da kurtulunacak ceza; 'kartzar' aşamasında: zar bekleyen kartın id'si
       hedef: null,    // 'hedef' aşamasında: { etki, donus } — oyuncu birini seçince etki uygulanır
       zar: [],
-      kutuAlindi: false,
+      kutuAlindi: false,  // mağazaya her gelişte bir kutu
+      kazmaAlindi: false, // ve bir kazma alınabilir
       mesajlar: [], // bu hamlede olanlar
       gunluk: [],
       kazanan: null, // oyuncu numarası, ya da 'berabere'
@@ -48,7 +49,7 @@ const Motor = (() => {
   function zenginlik(d, o) {
     let t = o.para;
     for (const m in o.madenler) t += o.madenler[m] * d.ayar.madenler[m].deger;
-    for (const k of o.kazmalar) t += kazmaSatisFiyati(d, k);
+    for (const k of o.kazmalar) t += Math.floor(d.ayar.kazmalar[k].fiyat * d.ayar.kazmaDegerOrani);
     t += (eldeKart(o, 'birikim')?.tur || 0) * d.ayar.madenler.komur.deger;
     return t;
   }
@@ -65,7 +66,7 @@ const Motor = (() => {
     d.asama = 'bitti';
   }
 
-  // Para yetmezse önce madenler, sonra kazmalar ucuzdan başlayarak satılır. Yine yetmezse oyuncu batar.
+  // Para yetmezse madenler ucuzdan başlayarak satılır (kazmalar satılmaz). Yine yetmezse oyuncu batar.
   function ode(d, tutar) {
     const o = siradaki(d);
     const satilan = [];
@@ -75,13 +76,6 @@ const Motor = (() => {
         o.para += Math.floor(d.ayar.madenler[m].deger * d.ayar.borcSatisOrani);
         satilan.push(d.ayar.madenler[m].ad);
       }
-    }
-    const kazmalar = [...o.kazmalar].sort((a, b) => d.ayar.kazmalar[a].fiyat - d.ayar.kazmalar[b].fiyat);
-    for (const k of kazmalar) {
-      if (o.para >= tutar) break;
-      o.kazmalar.splice(o.kazmalar.indexOf(k), 1);
-      o.para += kazmaSatisFiyati(d, k);
-      satilan.push(d.ayar.kazmalar[k].ad);
     }
     if (satilan.length) yaz(d, 'kotu', `Parası yetmedi, borç için satıldı: ${satilan.join(', ')}.`);
     if (o.para >= tutar) {
@@ -100,6 +94,11 @@ const Motor = (() => {
       o.yer = (o.yer + 1) % d.ayar.tahta.length;
       yol.push(o.yer);
       if (o.yer !== 0) continue;
+      const birikim = eldeKart(o, 'birikim');
+      if (birikim) {
+        birikim.tur++;
+        yaz(d, 'iyi', `Birikim kartı: ${birikim.tur} kömür oldu.`);
+      }
       if (d.ayar.baslangictanGecme) {
         o.para += d.ayar.baslangictanGecme;
         yaz(d, 'iyi', `Başlangıç'tan geçti, ${d.ayar.baslangictanGecme} lira aldı.`);
@@ -126,14 +125,39 @@ const Motor = (() => {
       o.kartlar.push({ id: kart.id, tur: 0 });
       return;
     }
-    let { etki } = kart;
-    let ceza = kart.tur === 'ceza';
-    if (kart.tur === 'soru') {
-      const z = zar1(rnd);
-      ceza = z % 2 === 1;
-      etki = ceza ? kart.tek : kart.cift;
-      yaz(d, ceza ? 'kotu' : 'iyi', `Zar ${z} geldi: ${ceza ? 'ceza' : 'ödül'}!`, { zar: z });
+    if (kart.tur === 'soru' || kart.etki.zarKadar) { // oyuncu zarı kendisi atacak
+      d.bekleyen = kart.id;
+      d.asama = 'kartzar';
+      return;
     }
+    etkile(d, kart.etki, kart.tur === 'ceza', rnd, yol);
+  }
+
+  // Çekilen kart zar istiyorsa oyuncu yeniden "Zar at"a basar
+  function kartZari(d, rnd = Math.random) {
+    if (d.asama !== 'kartzar') return null;
+    const kart = kartBul(d, d.bekleyen);
+    const z = zar1(rnd);
+    const yol = [];
+    d.zar = [z];
+    d.bekleyen = null;
+    d.asama = 'karar';
+    if (kart.tur === 'soru') {
+      const ceza = z % 2 === 1;
+      yaz(d, ceza ? 'kotu' : 'iyi', `Zar ${z} geldi: ${ceza ? 'ceza' : 'ödül'}!`, { zar: z });
+      etkile(d, ceza ? kart.tek : kart.cift, ceza, rnd, yol);
+    } else {
+      const m = kart.etki.zarKadar;
+      siradaki(d).madenler[m] += z;
+      yaz(d, 'iyi', `${z} ${d.ayar.madenler[m].ad} kazandı.`, { zar: z });
+    }
+    bitisKontrol(d);
+    return yol;
+  }
+
+  // Kartın etkisini uygular; ceza ise ve oyuncu kurtulabiliyorsa önce sorar
+  function etkile(d, etki, ceza, rnd, yol) {
+    const o = siradaki(d);
     if (ceza && eldeKart(o, 'kurtul') && acitir(d, etki)) {
       d.bekleyen = etki;
       d.asama = 'ceza';
@@ -213,11 +237,6 @@ const Motor = (() => {
     if (etki.para < 0) {
       yaz(d, 'kotu', `${-etki.para} lira ödemesi gerekiyor.`);
       ode(d, -etki.para);
-    }
-    if (etki.zarKadar) {
-      const z = zar1(rnd);
-      o.madenler[etki.zarKadar] += z;
-      yaz(d, 'iyi', `Zar ${z} geldi: ${z} ${ad(etki.zarKadar)} kazandı.`, { zar: z });
     }
     if (etki.kampanya) {
       const k = Object.keys(d.ayar.kazmalar).find((x) => d.ayar.kazmalar[x].seviye === seviye(d, o) + 1);
@@ -336,10 +355,10 @@ const Motor = (() => {
         yaz(d, 'notr', `${maden.ad} kazamadı: ${gereken.ad} gerekiyor.`);
       }
     } else if (tur === 'sans') kartCek(d, rnd, yol);
-    else if (tur === 'kuyumcu') yaz(d, 'notr', 'Kuyumcuya geldi.');
-    else if (tur === 'magaza') yaz(d, 'notr', 'Mağazaya geldi.');
-    else if (tur === 'baslangic') yaz(d, 'notr', 'Başlangıçta durdu.');
-    else yaz(d, 'notr', 'Boş alan: hiçbir şey olmadı.');
+    else if (tur === 'kuyumcu') yaz(d, 'notr', 'Kuyumcuya geldi.', { onemsiz: true });
+    else if (tur === 'magaza') yaz(d, 'notr', 'Mağazaya geldi.', { onemsiz: true });
+    else if (tur === 'baslangic') yaz(d, 'notr', 'Başlangıçta durdu.', { onemsiz: true });
+    else yaz(d, 'notr', 'Boş alanda durdu.', { onemsiz: true });
   }
 
   // Zarı atar, piyonu yürütür, karenin görevini yapar. Geçilen kareleri döndürür (animasyon için).
@@ -347,6 +366,7 @@ const Motor = (() => {
     if (d.asama !== 'zar') return null;
     d.mesajlar = [];
     d.kutuAlindi = false;
+    d.kazmaAlindi = false;
     d.zar = Array.from({ length: d.ayar.zarSayisi }, () => zar1(rnd));
     const yol = [];
     d.asama = 'karar';
@@ -363,22 +383,13 @@ const Motor = (() => {
     if (!burada(d, 'kuyumcu') || !(adet > 0) || !(o.madenler[m] >= adet)) return false;
     o.madenler[m] -= adet;
     o.para += adet * d.ayar.madenler[m].deger;
-    yaz(d, 'iyi', `${adet} ${d.ayar.madenler[m].ad} sattı, ${adet * d.ayar.madenler[m].deger} lira aldı.`);
+    yaz(d, 'iyi', `${adet} ${d.ayar.madenler[m].ad} sattı, ${adet * d.ayar.madenler[m].deger} lira aldı.`, { onemsiz: true });
     return true;
   }
 
-  function kazmaSat(d, k) {
-    const o = siradaki(d);
-    if (!burada(d, 'kuyumcu') || !o.kazmalar.includes(k)) return false;
-    o.kazmalar.splice(o.kazmalar.indexOf(k), 1);
-    o.para += kazmaSatisFiyati(d, k);
-    yaz(d, 'notr', `${d.ayar.kazmalar[k].ad} sattı, ${kazmaSatisFiyati(d, k)} lira aldı.`);
-    return true;
-  }
-
-  // Kazmalar sırayla geliştirilir: tahta -> taş -> demir -> altın
+  // Kazmalar sırayla geliştirilir: tahta -> taş -> demir -> altın. Mağazaya her gelişte yalnızca bir seviye.
   const kazmaAlinabilir = (d, k) =>
-    burada(d, 'magaza') && d.ayar.kazmalar[k].seviye === seviye(d, siradaki(d)) + 1
+    burada(d, 'magaza') && !d.kazmaAlindi && d.ayar.kazmalar[k].seviye === seviye(d, siradaki(d)) + 1
     && siradaki(d).para >= d.ayar.kazmalar[k].fiyat;
 
   function kazmaAl(d, k) {
@@ -386,6 +397,7 @@ const Motor = (() => {
     const o = siradaki(d);
     o.para -= d.ayar.kazmalar[k].fiyat;
     o.kazmalar.push(k);
+    d.kazmaAlindi = true;
     yaz(d, 'iyi', `${d.ayar.kazmalar[k].ad} aldı!`);
     return true;
   }
@@ -406,8 +418,6 @@ const Motor = (() => {
   function sirayiBitir(d) {
     if (d.asama !== 'karar') return false;
     d.mesajlar = [];
-    const birikim = eldeKart(siradaki(d), 'birikim');
-    if (birikim) birikim.tur++;
     for (;;) {
       d.sira = (d.sira + 1) % d.oyuncular.length;
       const o = siradaki(d);
@@ -430,9 +440,9 @@ const Motor = (() => {
   }
 
   return {
-    yeniOyun, zarAt, madenSat, kazmaSat, kazmaAl, kutuAl, sirayiBitir, pesEt, cezaKarari, kartKullan,
+    yeniOyun, zarAt, kartZari, madenSat, kazmaAl, kutuAl, sirayiBitir, pesEt, cezaKarari, kartKullan,
     kartKullanilabilir, kartBul, hedefler, hedefSec, hedefVazgec,
-    siradaki, kare, seviye, zenginlik, kazmaSatisFiyati, kazmaAlinabilir,
+    siradaki, kare, seviye, zenginlik, kazmaAlinabilir,
   };
 })();
 

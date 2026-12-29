@@ -27,8 +27,8 @@
   <h2>Salla Kaz</h2>
   <div>
     <button class="sesdugme" data-ses></button>
-    <button id="anasayfa" class="sade">Ana sayfa</button>
-    <button id="yeni" class="sade">Yeni oyun</button>
+    <button class="sesdugme" id="yardim" aria-label="Nasıl oynanır?" title="Nasıl oynanır?">?</button>
+    <button class="sesdugme" id="anasayfa" aria-label="Ana sayfa" title="Ana sayfa"></button>
   </div>
 </header>
 
@@ -44,40 +44,34 @@
   </div>
 </main>
 
-<section id="kazmalar">
-  <h2>Kazman geliştikçe daha değerli madenleri kazarsın</h2>
-  <ol id="merdiven"></ol>
-</section>
-
-<section id="alt">
-  <div>
-    <h2>Nasıl oynanır?</h2>
-    <ul>
-      <li>Sırayla zar atın. Maden karesine gelirsen ve kazman yetiyorsa 1 maden kazarsın.</li>
-      <li>Madenlerini ve kazmalarını yalnızca kuyumcuda satabilirsin.</li>
-      <li>Mağazadan sıradaki kazmayı ya da şans kutusunu alabilirsin.</li>
-      <li>Soru işaretinde kart çekersin: ödül, ceza ya da zarına göre ikisinden biri. Boş alanda hiçbir şey olmaz.</li>
-      <li>Borcunu ödeyemeyen batar ve oyunu kaybeder. Herkes pes ederse en zengin olan kazanır.</li>
-    </ul>
-  </div>
-  <div>
-    <h2>Neler oldu?</h2>
-    <ol id="gunluk"></ol>
-  </div>
-</section>
-
 </div>
 
 <dialog id="ayarlar" aria-labelledby="ayarBaslik">
   <form id="ayarForm" method="dialog">
     <h2 id="ayarBaslik">Yeni oyun</h2>
-        <div id="alanlar"></div>
+    <div id="alanlar"></div>
     <p id="uyari">Yeni oyun başlayınca yarım kalan oyun silinir.</p>
     <div class="dugmeler">
       <button type="submit" class="ana">Oyunu başlat</button>
       <button type="button" id="vazgec" class="sade">Vazgeç</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="bilgi" aria-labelledby="bilgiBaslik">
+  <h2 id="bilgiBaslik">Nasıl oynanır?</h2>
+  <ul class="kurallar">
+    <li>Zar at. Kazman yetiyorsa geldiğin karedeki madeni kazarsın.</li>
+    <li>Madenlerini kuyumcuda sat. Kazmalar satılmaz.</li>
+    <li>Mağazaya her gelişinde kazmanı bir seviye yükseltebilirsin.</li>
+    <li>Soru işaretinde şans kartı çekersin.</li>
+    <li>Pes etmek için bayrağa bas. Herkes pes edince en zengin olan kazanır.</li>
+  </ul>
+  <h2>Madenler ve kazmalar</h2>
+  <ol id="merdiven"></ol>
+  <h2>Neler oldu?</h2>
+  <ol id="gunluk"></ol>
+  <div class="dugmeler"><button id="bilgiKapat" class="ana">Tamam</button></div>
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>

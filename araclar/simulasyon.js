@@ -9,6 +9,7 @@ function oyna(ayar, enFazlaTur) {
   const kazma = {};
   while (d.asama !== 'bitti' && d.hamle <= enFazlaTur * 2) {
     M.zarAt(d);
+    M.kartZari(d);
     M.cezaKarari(d, true);
     if (d.asama === 'bitti') break;
     const o = M.siradaki(d);

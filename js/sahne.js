@@ -12,13 +12,13 @@ const Sahne = (() => {
   // Yatay: aynı tahta çeyrek tur dönmüş, 7 sütun, 5 satır; Başlangıç sağ altta (geniş ekran).
   const DIK = {
     sutun: [40, 32, 48, 32, 40], satir: [36, 32, 32, 32, 32, 32, 36],
-    ada: [208, 248], dagZ: 0, ray: 78, vagon: 22, deste: [-36, 49], desteYazi: [-36, 12, 26], zar: [36, 42], dugme: [0, 0, 62],
+    ada: [208, 248], dagZ: 0, ray: 78, vagon: 22, deste: [-36, 49], zar: [36, 42], dugme: [0, 0, 62],
     agac: [[-46, 16, 12], [46, 12, 15]], cicek: [[-30, 14], [34, 26], [-50, 70], [26, 74], [50, 72], [-24, 74]],
     noktalar: [[-101, 0, -120], [101, 0, -120], [-101, 0, 122], [101, 0, 122], [-80, 28, -104], [80, 28, -104]],
   };
   const YATAY = {
     sutun: [48, 32, 32, 32, 32, 32, 48], satir: [36, 32, 36, 32, 36],
-    ada: [272, 188], dagZ: 14, ray: 50, vagon: 32, deste: [-56, 26], desteYazi: [-56, 12, 4], zar: [48, 14], dugme: [48, 0, 41],
+    ada: [272, 188], dagZ: 14, ray: 50, vagon: 32, deste: [-56, 26], zar: [48, 14], dugme: [48, 0, 41],
     agac: [[-68, -32, 14], [66, -30, 12]], cicek: [[-30, 30], [-72, -8], [24, 44], [74, 2], [-28, 46], [60, -40]],
     noktalar: [[-134, 0, -91], [134, 0, -91], [-134, 0, 92], [134, 0, 92], [-112, 28, -74], [112, 28, -74]],
   };
@@ -484,7 +484,7 @@ const Sahne = (() => {
     if (!etiketKabi) return;
     const ekranda = (x, y, z) => { const q = v3(2).set(x, y, z).project(kamera); return [((q.x + 1) * w) / 2, ((1 - q.y) * h) / 2]; };
     const kareEni = ekranda(16, 0, 0)[0] - ekranda(-16, 0, 0)[0]; // bir karenin ekrandaki eni
-    etiketKabi.style.fontSize = `${Math.max(17, Math.min(34, kareEni * 0.235)).toFixed(1)}px`;
+    etiketKabi.style.fontSize = `${Math.max(14, Math.min(24, kareEni * 0.17)).toFixed(1)}px`;
     etiketKabi.classList.toggle('dar', kareEni < 74);
     for (const { el, x, y, z } of etiketler) {
       const [a, b] = ekranda(x, y, z);
@@ -650,7 +650,6 @@ const Sahne = (() => {
       const el = document.createElement('div');
       el.innerHTML = html;
       etiketKabi.append(el);
-      if (i === undefined) { const [x, y, z] = olcu.desteYazi; return { el, x, y, z }; } // kart destesi
       const k = kareYeri(i);
       return { el, x: k.cx, y: UST, z: k.z + k.d - 5 };
     });

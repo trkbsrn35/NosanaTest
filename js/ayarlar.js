@@ -8,7 +8,7 @@ const AYARLAR = {
   turMasrafi: 0,        // Başlangıç'tan her geçişte ödenen masraf (0 = kapalı)
   zarSayisi: 1,
   kutuFiyati: 50,       // mağazadaki şans kutusu
-  kazmaSatisOrani: 0.5, // kuyumcu kazmayı fiyatının yarısına alır
+  kazmaDegerOrani: 0.5, // kazmalar satılmaz; oyun sonunda zenginliğe fiyatının yarısı sayılır
   borcSatisOrani: 0.5,  // borç yüzünden zorla satılan madenler yarı fiyatına gider
 
   // seviye: bu madeni kazmak için gereken kazma seviyesi (0 = kazmasız)
@@ -48,7 +48,7 @@ const AYARLAR = {
     { id: 'polis', tur: 'odul', ad: 'Polis kartı', sakla: true, metin: 'Elinde tut: Dolandırıcı sana gelirse onu yakalar.' },
     { id: 'dolandirici', tur: 'odul', ad: 'Dolandırıcı kartı', sakla: true, metin: 'İstediğin zaman kullan: Seçtiğin kişinin en değerli madenini al.' },
     { id: 'kurtul', tur: 'odul', ad: 'Cezadan kurtul kartı', sakla: true, metin: 'Elinde tut: Bir cezadan kurtulmanı sağlar.' },
-    { id: 'birikim', tur: 'odul', ad: 'Birikim kartı', sakla: true, metin: 'Tuttuğun tur kadar kömür kazanırsın.' },
+    { id: 'birikim', tur: 'odul', ad: 'Birikim kartı', sakla: true, metin: "Başlangıç'tan her geçişinde 1 kömür birikir. İstediğin zaman bozdur." },
     { id: 'kampanya', tur: 'odul', metin: 'Kazma şirketi kampanya yaptı, kazmanın seviyesi arttı!', etki: { kampanya: true } },
     { id: 'ilerle', tur: 'odul', metin: 'Başlangıç noktasına ilerle ama 2 katı kömür al.', etki: { git: 'baslangic', maden: 'komur', adet: 2 } },
     { id: 'zam', tur: 'odul', metin: 'Asgari ücrete zam yapıldı, 200 TL al.', etki: { para: 200 } },
@@ -59,7 +59,7 @@ const AYARLAR = {
     { id: 'geri', tur: 'ceza', metin: '2 kare geri git. Maden çıkarsa alamazsın.', etki: { geri: 2 } },
     { id: 'cezali', tur: 'ceza', metin: '1 tur cezalısın.', etki: { beklet: 1 } },
     { id: 'dusur', tur: 'ceza', metin: 'Kazma seviyeni düşür.', etki: { kazmaDusur: true } },
-    { id: 'tekCift', tur: 'soru', metin: 'Zarı at. Tek gelirse ceza: birine bakır ver. Çift gelirse ödül: birinden bakır al.', tek: { bakirVer: true }, cift: { bakirAl: true } },
+    { id: 'tekCift', tur: 'soru', metin: 'Zarı at. Tek: birine bakır ver. Çift: birinden bakır al.', tek: { bakirVer: true }, cift: { bakirAl: true } },
   ],
 
   // Kutudan bunlardan biri eşit olasılıkla çıkar (null = boş kutu)

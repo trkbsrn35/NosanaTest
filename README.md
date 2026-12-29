@@ -28,6 +28,8 @@ Yeni kart eklemek için `js/ayarlar.js` içindeki `kartlar` listesine bir satır
 - Polis ve Dolandırıcı kartlarının üstünde açıklama yok. Varsayım: Dolandırıcı seçilen kişinin en değerli madenini alır;
   o kişide Polis varsa dolandırıcı yakalanır ve 1 tur bekler.
 - "2 katı kömür": 2 kömür olarak sayıldı.
+- Birikim kartı: Başlangıç'tan her geçişte (ya da tam üstüne gelince) 1 kömür birikir.
 - Maden verme cezalarında oyuncu en ucuz madenini verir.
 - Para ödeten ceza kartı şimdilik yok; bu yüzden oyun batarak değil, herkes pes edince bitiyor.
-- Şans kutusunun içi, demir kazma, kazma satış fiyatı (yarı fiyat), başlangıç parası (200) ve tek zar varsayım.
+- Şans kutusunun içi, demir kazma, başlangıç parası (200) ve tek zar varsayım.
+- Kazmalar satılmaz (borç için de). Oyun sonunda zenginlik hesaplanırken fiyatlarının yarısı sayılır.

@@ -30,7 +30,7 @@ test('her kazma tam bir maden açar', () => {
   });
 });
 
-test('madenler ve kazmalar yalnızca kuyumcuda satılır', () => {
+test('madenler yalnızca kuyumcuda satılır, kazmalar hiç satılmaz', () => {
   const d = yeni();
   const o = d.oyuncular[0];
   o.madenler.bakir = 3; o.kazmalar = ['tahta'];
@@ -41,19 +41,22 @@ test('madenler ve kazmalar yalnızca kuyumcuda satılır', () => {
   assert.equal(M.madenSat(d, 'bakir', 4), false);
   assert.equal(M.madenSat(d, 'bakir', -1), false);
   assert.ok(M.madenSat(d, 'bakir', 3));
-  assert.ok(M.kazmaSat(d, 'tahta'));
-  assert.equal(o.para, 100 + 300 + 50);
-  assert.deepEqual(o.kazmalar, []);
+  assert.equal(o.para, 100 + 300);
+  assert.equal(M.kazmaSat, undefined);
 });
 
-test('mağazada kazmalar sırayla ve parayla alınır', () => {
+test('mağazaya her gelişte yalnızca bir üst seviye kazma alınır', () => {
   const d = yeni();
   const o = d.oyuncular[0];
   o.para = 350;
+  const yenidenGel = () => { d.asama = 'zar'; gel(d, 'magaza'); };
   gel(d, 'magaza');
   assert.equal(M.kazmaAl(d, 'tas'), false);
   assert.ok(M.kazmaAl(d, 'tahta'));
+  assert.equal(M.kazmaAl(d, 'tas'), false, 'aynı gelişte ikinci kazma yok');
+  yenidenGel();
   assert.ok(M.kazmaAl(d, 'tas'));
+  yenidenGel();
   assert.equal(M.kazmaAl(d, 'demir'), false);
   assert.equal(o.para, 50);
   assert.ok(M.kutuAl(d, () => 0.99));
@@ -68,6 +71,10 @@ test('ödeyemeyen önce mallarını satar, sonra batar', () => {
   gel(d, 'sans');
   assert.equal(d.oyuncular[0].para, 10);
   assert.equal(d.asama, 'karar');
+  d = kartla({ etki: { para: -100 } });
+  d.oyuncular[0].para = 0; d.oyuncular[0].kazmalar = ['tahta', 'tas', 'demir', 'altin'];
+  gel(d, 'sans');
+  assert.ok(d.oyuncular[0].batti, 'kazmalar borç için de satılmaz');
   d = kartla({ etki: { para: -100 } });
   d.oyuncular[0].para = 99;
   gel(d, 'sans');
@@ -105,13 +112,13 @@ test('tur masrafı Başlangıç geçilince alınır', () => {
 });
 
 // ---- Çizilen kartlar ----
-// İlk soru işaretine getirip istenen kartı çektirir; sonraki: karttaki zar için gelecek sayı
-function cek(id, hazirla = () => {}, sonraki = 1) {
+// İlk soru işaretine getirip istenen kartı çektirir; sonraki verilirse kartın istediği zarı da atar
+function cek(id, hazirla = () => {}, sonraki) {
   const d = yeni();
   hazirla(d, d.oyuncular[0], d.oyuncular[1]);
   d.deste = [id];
-  let n = 0;
-  gel(d, 'sans', () => (n++ ? zar(sonraki)() : zar(1)()));
+  gel(d, 'sans');
+  if (sonraki) assert.ok(M.kartZari(d, zar(sonraki)));
   return [d, d.oyuncular[0], d.oyuncular[1]];
 }
 
@@ -159,6 +166,23 @@ test('2 kare geri gidince çıkan maden alınmaz', () => {
   assert.equal(d.oyuncular[0].madenler.komur, 0);
 });
 
+test('zar isteyen kartta oyuncu zarı yeniden kendisi atar', () => {
+  for (const id of ['zarKomur', 'tekCift']) {
+    const [d, o] = cek(id);
+    assert.deepEqual([d.asama, o.madenler.komur], ['kartzar', 0]);
+    assert.equal(M.sirayiBitir(d), false, 'zar atılmadan sıra bitmez');
+    assert.equal(M.zarAt(d), null, 'bu zar piyonu yürütmez');
+    const { yer } = o;
+    M.kartZari(d, zar(4));
+    assert.deepEqual([d.asama, d.zar, o.yer], ['karar', [4], yer]);
+    assert.equal(M.kartZari(d), null, 'ikinci kez atılmaz');
+  }
+  const [d, o] = cek('tekCift', (_, a) => { a.madenler.bakir = 1; a.kartlar = [{ id: 'kurtul', tur: 0 }]; }, 1);
+  assert.equal(d.asama, 'ceza');
+  M.cezaKarari(d, true);
+  assert.equal(o.madenler.bakir, 1);
+});
+
 test('soru kartı: tek sayı bakır verdirir, çift sayı bakır aldırır', () => {
   const bakirlar = (_, a, b) => { a.madenler.bakir = 1; b.madenler.bakir = 1; };
   let [, o, r] = cek('tekCift', bakirlar, 3);
@@ -181,15 +205,16 @@ test('cezadan kurtul kartı sorulur ve cezayı siler', () => {
   assert.equal(d.asama, 'karar', 'kaybedecek madeni yoksa sorulmaz');
 });
 
-test('birikim kartı tutulan tur kadar kömür verir', () => {
+test('birikim kartı yalnızca Başlangıç geçilince artar', () => {
   const [d, o] = cek('birikim');
   assert.equal(M.kartKullan(d, 'birikim'), false);
-  for (let i = 0; i < 3; i++) {
-    M.sirayiBitir(d); gel(d, 'bos'); M.sirayiBitir(d);
-    if (i < 2) gel(d, 'bos');
-  }
+  const tur = (yer, n) => { M.sirayiBitir(d); gel(d, 'bos'); M.sirayiBitir(d); o.yer = yer; o.beklet = 0; d.deste = ['zam']; M.zarAt(d, zar(n)); };
+  tur(3, 1); assert.equal(o.kartlar[0].tur, 0, 'geçmeden artmaz');
+  tur(18, 6); assert.equal(o.kartlar[0].tur, 1);
+  tur(19, 1); assert.equal(o.kartlar[0].tur, 2, 'tam üstüne gelmek de sayılır');
+  const once = o.madenler.komur;
   assert.ok(M.kartKullan(d, 'birikim'));
-  assert.equal(o.madenler.komur, 3);
+  assert.equal(o.madenler.komur - once, 2);
   assert.equal(o.kartlar.length, 0);
 });
 
@@ -255,6 +280,7 @@ test('2-6 kişilik rastgele oyunlar hiç takılmaz ve eksiye düşmez', () => {
       if (Math.random() < 0.3) M.kartKullan(d, kart);
       if (d.asama === 'hedef') assert.ok(M.hedefSec(d, sec(M.hedefler(d, d.hedef.etki))));
       assert.ok(M.zarAt(d));
+      if (d.asama === 'kartzar') assert.ok(M.kartZari(d));
       if (d.asama === 'ceza') M.cezaKarari(d, Math.random() < 0.5);
       if (d.asama === 'hedef') assert.ok(M.hedefSec(d, sec(M.hedefler(d, d.hedef.etki))));
       if (d.asama === 'bitti') break;
