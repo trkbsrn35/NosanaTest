@@ -10,7 +10,11 @@ const Cizim = (() => {
   const sec = (l) => l[Math.floor(rast() * l.length)];
 
   // Oyuncu renkleri: [ana renk, koyu ton]
-  const OYUNCU = [['#2f7de1', '#1b4c91'], ['#e2487a', '#94274c'], ['#43a047', '#25632a'], ['#ee8a22', '#96500c'], ['#8e5bd0', '#573289'], ['#edc92b', '#7a6209']];
+  // Seçilebilen renkler: ana, koyu, ad, (açık renklerde üstüne koyu yazı ve koyu zar noktası gelir)
+  const OYUNCU = [
+    ['#2f7de1', '#1b4c91', 'Mavi'], ['#e2487a', '#94274c', 'Pembe'], ['#43a047', '#25632a', 'Yeşil'], ['#ee8a22', '#96500c', 'Turuncu', true], ['#8e5bd0', '#573289', 'Mor'],
+    ['#edc92b', '#7a6209', 'Sarı', true], ['#cf2b26', '#7d1a17', 'Kırmızı'], ['#27bdb4', '#0f6660', 'Turkuaz', true], ['#ece8df', '#77726a', 'Beyaz', true], ['#4b4b5a', '#25252e', 'Siyah'],
+  ];
 
   // ---- Haritalar ----
   const HARITA = {
@@ -70,6 +74,7 @@ const Cizim = (() => {
     sessiz: ['.....w......', '....ww......', '...www......', 'wwwwww.r...r', 'wwwwww..r.r.', 'wwwwww...r..', 'wwwwww..r.r.', 'wwwwww.r...r', '...www......', '....ww......', '.....w......', '............'],
     nota: ['....wwwwwwww', '....wwwwwwww', '....w......w', '....w......w', '....w......w', '....w......w', '....w......w', '.wwww...wwww', 'wwwww..wwwww', 'wwwww..wwwww', '.www....www.', '............'],
     durdur: ['............', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '............'],
+    firca: ['.........kk.', '........kkk.', '.......kkk..', '......kkk...', '.....kkk....', '....wkk.....', '...www......', '..rrww......', '.rrrr.......', '.rrrr.......', 'rrrr........', 'rr..........'],
     kalem: ['.........ww.', '........wwww', '.......w.www', '......www.w.', '.....wwwww..', '....wwwww...', '...wwwww....', '..wwwww.....', '.w.www......', '.ww.w.......', 'wwww........', 'www.........'],
     ev: ['.....rr.....', '....rrrr....', '...rrrrrr...', '..rrrrrrrr..', '.rrrrrrrrrr.', 'rrrrrrrrrrrr', '.wwwwwwwwww.', '.ww..wwwwww.', '.ww..ww..ww.', '.wwwwww..ww.', '.wwwwww..ww.', '.wwwwww..ww.'],
     bayrak: ['.k..........', '.kwwww...ww.', '.kwwwwwwwww.', '.kwwwwwwwww.', '.kwwwwwwwww.', '.kwwwwwwwww.', '.kww..wwwww.', '.k......www.', '.k..........', '.k..........', '.k..........', '.k..........'],
@@ -108,11 +113,21 @@ const Cizim = (() => {
     { renk: { s: '#e6b08c', S: '#c98f6b', h: '#e9e6de', H: '#c4c0b5', m: '#8a4a3c', p: '#4a5a6b' },
       harita: ['ssssssssss', 'ssssssssss', 'ssssssssss', 'shhhsshhhs', 'ssepsspess', 'hsssSSsssh', 'hhhhhhhhhh', 'hHhhmmhhHh', 'hhHhhhhHhh'] },
   ];
-  YUZ.forEach((y) => { y.renk.e = '#ffffff'; });
+  YUZ.push(
+    { renk: { s: '#a86f47', S: '#875433', h: '#2b1a12', H: '#1c100a', m: '#a63d3d', p: '#2a1a12', c: '#c67a58' },
+      harita: ['hhhhhhhhhh', 'hhhhhhhhhh', 'hhHhhhHhhh', 'hhssssssHh', 'hsepsspesH', 'hsssSSsssH', 'hcssssssch', 'hssmeemssH', 'HsssmmsssH'] },
+    { renk: { s: '#b9c2cc', S: '#8d98a5', h: '#9aa5b1', H: '#76818d', m: '#3b434d', k: '#1c2730', e: '#57e3ff' },
+      harita: ['hhhhhhhhhh', 'hhhhhhhhhh', 'ssssssssss', 'SkkkkkkkkS', 'SkeekkeekS', 'SkeekkeekS', 'SkkkkkkkkS', 'ssmsmmsmss', 'sSSSSSSSSs'] },
+    { renk: { s: '#e79a4b', S: '#d9626e', h: '#c9772c', H: '#a55c1c', m: '#6b3a22', k: '#7a4a22', w: '#fff3e2', p: '#1f2a1c', e: '#c4ec7c' },
+      harita: ['ssssssssss', 'ssssssssss', 'sshshhshss', 'hssshhsssh', 'sepsssspes', 'hsswSSwssh', 'kwwwwwwwwk', 'sswwmmwwss', 'hssswwsssh'], kulak: true },
+    { renk: { s: '#8fd46a', S: '#6fb34d', h: '#7cc45a', H: '#5f9f42', m: '#3f6e2c', p: '#15131c' },
+      harita: ['ssssssssss', 'ssssssssss', 'ssssssssss', 'sppsssspps', 'seppssppes', 'ssppssppss', 'ssssSSssss', 'sssmmmmsss', 'ssssssssss'] },
+  );
+  ['Sakallı', 'Sarışın', 'Bıyıklı', 'Çilli', 'Gözlüklü', 'Dede', 'Kıvırcık', 'Robot', 'Kedi', 'Uzaylı'].forEach((ad, i) => { YUZ[i].ad = ad; YUZ[i].renk.e ||= '#ffffff'; });
 
   // ---- Doku tablosu (atlas): 16x16'lık karelerden oluşan tek resim ----
   // Her karenin çevresinde 2 piksellik pay var; uzaktan bakınca komşu doku sızmasın diye
-  const EN = 12;
+  const EN = 14;
   const HUCRE = 20;
   const atlas = document.createElement('canvas');
   atlas.width = atlas.height = EN * HUCRE;
@@ -186,18 +201,19 @@ const Cizim = (() => {
 
   const NOKTA = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   for (let n = 1; n <= 6; n++) {
-    // Her oyuncunun kendi renginde zarı var: zar3-0 = mavi oyuncunun zarında 3
-    OYUNCU.forEach(([ana, koyu], i) => doku(`zar${n}-${i}`, (p) => {
-      const nokta = i === 5 ? '#3a2f06' : '#ffffff'; // sarının üstünde beyaz nokta okunmaz
+    // Her rengin kendi zarı var: zar3-0 = mavi zarda 3
+    OYUNCU.forEach(([ana, koyu, , acik], i) => doku(`zar${n}-${i}`, (p) => {
+      const nokta = acik ? '#2e2408' : '#ffffff'; // açık rengin üstünde beyaz nokta okunmaz
       p(0, 0, koyu, 16, 16); p(0, 0, ana, 15, 15); p(0, 0, '#ffffff66', 15, 1); p(0, 0, '#ffffff66', 1, 15); p(0, 14, koyu, 15, 1); p(14, 0, koyu, 1, 15);
       NOKTA[n].forEach((k) => p(2 + (k % 3) * 4, 2 + Math.floor(k / 3) * 4, nokta, 3, 3));
     }));
   }
-  OYUNCU.forEach(([ana, koyu], i) => {
-    const { renk, harita } = YUZ[i];
+  YUZ.forEach(({ renk, harita }, i) => {
     doku(`yuz${i}`, (p) => { p(0, 0, renk.s, 16, 16); haritala(p, harita, renk); });
     // Başın yanı: arka yarısı saç
     doku(`yan${i}`, (p) => { p(0, 0, renk.s, 16, 16); for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (y < 3 || x < 4) p(x, y, sec([renk.h, renk.h, renk.H])); });
+  });
+  OYUNCU.forEach(([ana, koyu], i) => {
     // Gömlek üstüne iş tulumu
     doku(`govde${i}`, (p) => {
       p(0, 0, ana, 16, 16);
@@ -226,12 +242,14 @@ const Cizim = (() => {
   const kare = (t) => img(dokuUrl({ sans: 'kart', kutu: 'sandik' }[t]));
   const simge = (ad) => img(kaydet(`simge-${ad}`, 12, 12, (p) => haritala(p, HARITA[ad], { w: '#ffffff', r: '#ff6b5e', k: '#c79a62' })));
   const ses = (acik) => img(kaydet(`ses-${acik}`, 12, 12, (p) => haritala(p, HARITA[acik ? 'hoparlor' : 'sessiz'], { w: '#ffffff', r: '#ff6b5e' })));
-  const zar = (n, oyuncu = 0) => img(dokuUrl(`zar${n}-${oyuncu}`, 15, 15), `Zar: ${n}`);
-  const piyon = (i) => img(kaydet(`piyon${i}`, 14, 14, (p) => {
-    const [ana, koyu] = OYUNCU[i];
-    haritala(p, YUZ[i].harita.slice(2), YUZ[i].renk, 2, 6);
+  const zar = (n, renk = 0) => img(dokuUrl(`zar${n}-${renk}`, 15, 15), `Zar: ${n}`);
+  // yuz: hangi karakter, renk: baret ve tulum rengi
+  const piyon = ({ yuz, renk }) => img(kaydet(`piyon${yuz}-${renk}`, 14, 14, (p) => {
+    const [ana, koyu] = OYUNCU[renk]; const y = YUZ[yuz];
+    haritala(p, y.harita.slice(2), y.renk, 2, 6);
     p(2, 1, ana, 10, 4); p(3, 0, ana, 8, 1); p(9, 1, koyu, 3, 4); p(1, 5, koyu, 12, 1);
     p(5, 1, '#4a4a52', 4, 4); p(6, 2, '#fff3a8', 2, 2);
+    if (y.kulak) { p(1, 0, y.renk.s, 2, 3); p(11, 0, y.renk.s, 2, 3); p(2, 1, y.renk.S, 1, 2); p(11, 1, y.renk.S, 1, 2); }
   }));
 
   // Blok harflerle oyunun adı: her hücre dokulu bir küp

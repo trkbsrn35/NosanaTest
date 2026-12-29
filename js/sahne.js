@@ -252,28 +252,34 @@ const Sahne = (() => {
   }
 
   // ---- Madenciler ----
-  function piyonKur(i) {
-    const [ana, koyu] = OYUNCU[i];
-    const { renk } = YUZ[i];
+  function piyonKur(sira, { yuz, renk: renkNo }) {
+    const [ana, koyu] = OYUNCU[renkNo];
+    const { renk } = YUZ[yuz];
     const bacak = () => yigin().kutu(-2, -5, -2.5, 4, 5, 5, 'bez', koyu).kutu(-2.2, -5, -2.7, 4.4, 2, 6, 'duz', '#33261d').bitir();
     const kol = () => yigin().kutu(-1.5, -8, -2, 3, 8, 4, 'bez', ana).kutu(-1.6, -8.5, -2.1, 3.2, 2.5, 4.2, 'duz', renk.s).bitir();
     const [solB, sagB, solK, sagK] = [bacak(), bacak(), kol(), kol()];
     solB.position.set(-2.6, 5, 0); sagB.position.set(2.6, 5, 0);
     solK.position.set(-6.6, 12.5, 0); sagK.position.set(6.6, 12.5, 0);
-    const govde = yigin().kutu(-5, 5, -3, 10, 8, 6, { yan: `govde${i}` }).bitir();
-    const b = yigin().kutu(-5, 0, -4.5, 10, 9, 9, { on: `yuz${i}`, sag: `yan${i}`, sol: `yan${i}`, yan: 'duz', arka: 'duz', ust: 'duz' }, '#ffffff');
+    const g = yigin().kutu(-5, 5, -3, 10, 8, 6, { yan: `govde${renkNo}` });
+    if (yuz === 8) g.kutu(-1, 6, -7, 2, 2, 4, 'bez', renk.s).kutu(-1, 6, -8.5, 2, 7, 2, 'bez', renk.h); // kedinin kuyruğu
+    const govde = g.bitir();
+    const b = yigin().kutu(-5, 0, -4.5, 10, 9, 9, { on: `yuz${yuz}`, sag: `yan${yuz}`, sol: `yan${yuz}`, yan: 'duz', arka: 'duz', ust: 'duz' }, '#ffffff');
     b.kutu(-5.1, 0.5, -4.7, 10.2, 8, 2.5, 'bez', renk.h); // ense saçı
-    if (i === 0) b.kutu(-4, -1.5, 3, 8, 2.5, 2, 'bez', renk.h);
-    if (i === 1) b.kutu(-5.4, -5, -5, 10.8, 9, 2.5, 'bez', renk.h).kutu(-5.6, -2, -4, 1.4, 8, 6, 'bez', renk.h).kutu(4.2, -2, -4, 1.4, 8, 6, 'bez', renk.h);
-    if (i === 2) b.kutu(-3, 1.4, 4.2, 6, 1.4, 1, 'duz', renk.h);
-    if (i === 5) b.kutu(-5, -3, 3, 10, 5, 2.4, 'bez', renk.h).kutu(-3, -6, 3, 6, 3, 2, 'bez', renk.H);
+    if (yuz === 0) b.kutu(-4, -1.5, 3, 8, 2.5, 2, 'bez', renk.h);
+    if (yuz === 1) b.kutu(-5.4, -5, -5, 10.8, 9, 2.5, 'bez', renk.h).kutu(-5.6, -2, -4, 1.4, 8, 6, 'bez', renk.h).kutu(4.2, -2, -4, 1.4, 8, 6, 'bez', renk.h);
+    if (yuz === 2) b.kutu(-3, 1.4, 4.2, 6, 1.4, 1, 'duz', renk.h);
+    if (yuz === 5) b.kutu(-5, -3, 3, 10, 5, 2.4, 'bez', renk.h).kutu(-3, -6, 3, 6, 3, 2, 'bez', renk.H);
+    if (yuz === 6) b.kutu(-8.4, 0, -4, 4, 6.5, 6.5, 'bez', renk.h).kutu(4.4, 0, -4, 4, 6.5, 6.5, 'bez', renk.h).kutu(-5.4, -1.5, -6, 10.8, 7, 3, 'bez', renk.H);
+    if (yuz === 7) b.kutu(-6.8, 2, -1.8, 2, 3.6, 3.6, 'metal').kutu(4.8, 2, -1.8, 2, 3.6, 3.6, 'metal').kutu(-0.5, 11.5, -0.5, 1, 4, 1, 'metal').kutu(-1.3, 15, -1.3, 2.6, 2.6, 2.6, 'duz', '#ff5b4d');
+    if (yuz === 8) for (const x of [-5.4, 2.2]) b.kutu(x, 10, -1.6, 3.2, 3, 2, 'bez', renk.s).kutu(x + 0.8, 13, -1.6, 1.6, 1.8, 2, 'bez', renk.h).kutu(x + 0.8, 10.6, 0.2, 1.6, 2, 0.5, 'duz', renk.S);
+    if (yuz === 9) for (const x of [-3.4, 2.4]) b.kutu(x, 11, -0.5, 1, 4.5, 1, 'duz', renk.S).kutu(x - 0.8, 15, -1.3, 2.6, 2.6, 2.6, 'duz', '#c9ff8f');
     // Baret ve lambası
     b.kutu(-5.6, 6.6, -5.1, 11.2, 3.8, 10.2, 'bez', ana).kutu(-4, 10.4, -3.6, 8, 1.4, 7.2, 'bez', ana).kutu(-6.4, 6, -5.8, 12.8, 1, 12.8, 'bez', koyu);
     b.kutu(-2, 7.4, 5, 4, 3.4, 1.2, 'duz', '#4a4a52').kutu(-1, 8.2, 5.8, 2, 2, 0.8, 'duz', '#fff6b0');
     const kafa = b.bitir();
     kafa.position.y = 13;
     const p = grup(solB, sagB, solK, sagK, govde, kafa);
-    p.userData = { solB, sagB, solK, sagK, kafa, faz: i * 1.3, alet: undefined };
+    p.userData = { solB, sagB, solK, sagK, kafa, faz: sira * 1.3, alet: undefined };
     dunya.add(p);
     return p;
   }
@@ -347,22 +353,22 @@ const Sahne = (() => {
     const [x, z] = ZAR_ACI[sayi];
     return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i ? -0.3 : 0.25).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x, 0, z)));
   }
-  const zarKutusu = {}; // "oyuncu-sıra" -> zar
-  function zarAl(oyuncu, i) {
-    return (zarKutusu[`${oyuncu}-${i}`] ||= (() => {
-      const y = (n) => `zar${n}-${oyuncu}`;
+  const zarKutusu = {}; // "renk-sıra" -> zar
+  function zarAl(renk, i) {
+    return (zarKutusu[`${renk}-${i}`] ||= (() => {
+      const y = (n) => `zar${n}-${renk}`;
       const z = yigin().kutu(-7.5, -7.5, -7.5, 15, 15, 15, { ust: y(1), alt: y(6), on: y(2), arka: y(5), sag: y(3), sol: y(4) }).bitir();
       dunya.add(z);
       return z;
     })());
   }
   // Zar, sırası gelen oyuncunun rengindedir
-  function zarlariKoy(sayilar, oyuncu = zarRengi) {
+  function zarlariKoy(sayilar, renk = zarRengi) {
     if (!calisiyor) return;
-    const degisti = oyuncu !== zarRengi && kip === 'oyun';
-    sonZar = sayilar; zarRengi = oyuncu;
+    const degisti = renk !== zarRengi && kip === 'oyun';
+    sonZar = sayilar; zarRengi = renk;
     zarlar.forEach((z) => { z.visible = false; });
-    zarlar = sayilar.map((_, i) => zarAl(oyuncu, i));
+    zarlar = sayilar.map((_, i) => zarAl(renk, i));
     zarlar.forEach((z, i) => {
       const n = sayilar[i];
       const [x, zz] = zarYeri(i, sayilar.length);
@@ -377,8 +383,8 @@ const Sahne = (() => {
     }
     boya();
   }
-  function zarYuvarla(sayilar, oyuncu) {
-    zarlariKoy(sayilar, oyuncu);
+  function zarYuvarla(sayilar, renk) {
+    zarlariKoy(sayilar, renk);
     if (!calisiyor) return Promise.resolve();
     const eksen = new THREE.Vector3(1, 0.3, 0.7).normalize();
     const donus = new THREE.Quaternion();
@@ -725,7 +731,8 @@ const Sahne = (() => {
   }
 
   // Sahneyi bir kutunun içine taşır. kip: 'giris', 'oyun' ya da 'toren'
-  function goster(yeniKap, yeniKip, tahta, oyuncuSayisi) {
+  // gorunusler: her oyuncu için { yuz, renk }
+  function goster(yeniKap, yeniKip, tahta, gorunusler) {
     if (!cizer) {
       try { kur(); } catch (e) { console.warn('3 boyutlu çizim açılamadı:', e); calisiyor = false; }
     }
@@ -738,7 +745,7 @@ const Sahne = (() => {
     toren.visible = kip === 'toren';
     ada.visible = tahtaGrubu.visible = vagon.visible = !toren.visible;
     piyonlar.forEach((p) => dunya.remove(p));
-    piyonlar = Array.from({ length: oyuncuSayisi }, (_, i) => piyonKur(i));
+    piyonlar = gorunusler.map((g, i) => piyonKur(i, g));
     zarlariKoy(kip === 'giris' ? [6, 5] : [6]);
     cekilen.visible = false;
     if (kip !== 'oyun') {

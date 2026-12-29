@@ -67,10 +67,15 @@
   </form>
 </dialog>
 
-<dialog id="isimSor" aria-label="Madenciye isim ver">
+<dialog id="isimSor" aria-label="Madenciyi hazırla">
   <form id="isimForm" method="dialog">
     <div class="isimust"><div id="isimYuz"></div><input id="isimKutu" type="text" inputmode="none" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Madencinin adı"></div>
+    <div id="sekmeler"><button type="button" data-sekme="isim">İsim</button><button type="button" data-sekme="gorunus">Karakter ve renk</button></div>
     <div id="tuslar"></div>
+    <div id="gorunus" hidden>
+      <div id="karakterler" role="group" aria-label="Karakter"></div>
+      <div id="renkler" role="group" aria-label="Renk"></div>
+    </div>
     <div class="dugmeler">
       <button type="submit" class="ana">Tamam</button>
       <button type="button" id="isimSirada" class="sade">Sıradaki madenci</button>
