@@ -14,34 +14,21 @@
 
   const kareAdi = (t) => (d.ayar.madenler[t] || { ad: d.ayar.kareAdlari[t] }).ad;
 
-  // 5 sütun, 7 satırlık ızgaranın kenarı; 0 numara sol alt köşe, yukarı ve saat yönünde
-  function hucre(i) {
-    if (i <= 6) return [7 - i, 1];
-    if (i <= 10) return [1, i - 5];
-    if (i <= 16) return [i - 9, 5];
-    return [7, 21 - i];
-  }
-
   function tahtaCiz() {
-    $('#tahta').innerHTML = d.ayar.tahta.map((t, i) => {
-      const [r, c] = hucre(i);
-      const m = d.ayar.madenler[t];
-      return `<div class="kare ${t}" data-i="${i}" style="grid-area:${r}/${c}">${Cizim.kare(t)}<b>${kareAdi(t)}</b>${m ? `<span>${m.deger}</span>` : ''}<i></i></div>`;
-    }).join('') + `<div id="orta">${Cizim.manzara}<div id="ust"><div id="deste">${Cizim.kare('sans')}<b>Şans kartları</b></div><div id="zarlar"></div></div><button id="at" class="ana">Zar at</button></div>`;
-    $('#at').onclick = zarAt;
+    Sahne.goster($('#tahta'), 'oyun', d.ayar.tahta, d.oyuncular.length);
+    Sahne.etiketle($('#etiketler'), [
+      ...d.ayar.tahta.map((t, i) => {
+        const m = d.ayar.madenler[t];
+        return { i, html: `${kareAdi(t)}${m ? ` <small>${m.deger}</small>` : ''}` };
+      }),
+      { html: 'Şans kartları', nokta: [-36, 12, 26] },
+    ]);
   }
 
   function piyonlariCiz() {
-    document.querySelectorAll('.kare').forEach((k) => {
-      const i = Number(k.dataset.i);
-      const burada = d.oyuncular.map((_, n) => n).filter((n) => yerler[n] === i && !d.oyuncular[n].batti);
-      k.lastElementChild.innerHTML = burada.map(Cizim.piyon).join('');
-      k.lastElementChild.className = burada.length > 2 ? 'cok' : '';
-      k.classList.toggle('aktif', d.asama !== 'bitti' && yerler[d.sira] === i);
-    });
+    Sahne.aletler(d.oyuncular.map((o) => Motor.seviye(d, o)));
+    Sahne.yerlestir(yerler, d.oyuncular.map((o) => o.batti), d.asama === 'bitti' ? -1 : d.sira);
   }
-
-  const zarlariCiz = (z) => { $('#zarlar').innerHTML = z.map(Cizim.zar).join(''); };
 
   function oyuncularCiz() {
     $('#oyuncular').className = d.oyuncular.length > 2 ? 'kalabalik' : '';
@@ -132,7 +119,7 @@
   function ciz() {
     d.oyuncular.forEach((o, i) => { yerler[i] = o.yer; });
     piyonlariCiz();
-    if (d.zar.length) zarlariCiz(d.zar); else zarlariCiz(Array.from({ length: d.ayar.zarSayisi }, (_, i) => 6 - i));
+    Sahne.zarlariKoy(d.zar.length ? d.zar : Array.from({ length: d.ayar.zarSayisi }, (_, i) => 6 - i));
     oyuncularCiz();
     panelCiz();
     $('#at').disabled = d.asama !== 'zar';
@@ -141,36 +128,26 @@
     sakla(KAYIT, d);
   }
 
-  const bekle = (ms) => new Promise((r) => { setTimeout(r, ms); });
-
   async function zarAt() {
     if (hareketli || d.asama !== 'zar') return;
-    const hizli = matchMedia('(prefers-reduced-motion: reduce)').matches;
     hareketli = true;
     $('#at').disabled = true;
     const yol = Motor.zarAt(d);
     sakla(KAYIT, d); // sayfa yürürken yenilenirse zar yeniden atılamasın
-    if (!hizli) {
-      for (let i = 0; i < 7; i++) {
-        zarlariCiz(d.zar.map(() => 1 + Math.floor(Math.random() * 6)));
-        await bekle(70);
-      }
-      zarlariCiz(d.zar);
-      await bekle(250);
-    }
-    await yuru(yol);
+    await Sahne.zarYuvarla(d.zar);
+    await oynat(yol, d.zar.reduce((a, b) => a + b, 0));
   }
 
-  // Piyonu geçtiği karelerden yürütür, sonra ekranı yeniler
-  async function yuru(yol) {
+  // Bu hamlede olanları 3 boyutlu sahnede sırayla gösterir, sonra ekranı yeniler.
+  // zarAdimi: yolun ne kadarı zarla yüründü (gerisi çekilen kartın hareketi)
+  async function oynat(yol, zarAdimi = 0) {
     hareketli = true;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      for (const y of yol) {
-        yerler[d.sira] = y;
-        piyonlariCiz();
-        await bekle(190);
-      }
-    }
+    const i = d.sira;
+    for (const y of yol.slice(0, zarAdimi)) await Sahne.yuru(i, y);
+    if (zarAdimi && d.mesajlar.some((m) => m.kart)) await Sahne.kartCek();
+    for (const y of yol.slice(zarAdimi)) await Sahne.yuru(i, y);
+    const kazi = d.mesajlar.find((m) => m.kazdi);
+    if (kazi) await Sahne.kaz(i, d.oyuncular[i].yer, kazi.kazdi);
     hareketli = false;
     ciz();
   }
@@ -182,7 +159,7 @@
     if (karar) {
       const yol = Motor.cezaKarari(d, karar === '1');
       sakla(KAYIT, d);
-      yuru(yol);
+      oynat(yol);
       return;
     }
     if (sat) Motor.madenSat(d, sat);
@@ -256,6 +233,7 @@
       $('#devam').hidden = !yarimOyun();
       $('#basla').className = yarimOyun() ? 'sade' : 'ana';
       $('#basla').textContent = yarimOyun() ? 'Yeni oyun' : 'Oyuna başla';
+      Sahne.goster($('#sahne'), 'giris', AYARLAR.tahta, 6);
     } else hepsiniCiz();
     scrollTo(0, 0);
   }
@@ -266,8 +244,10 @@
     ciz();
   }
 
-  $('#sahne').innerHTML = Cizim.giris;
-  $('#ekip').innerHTML = ILK.map((_, i) => Cizim.piyon(i)).join('');
+  $('#ad').append(Cizim.yazi('SALLA', 'tas', '#45454c'), Cizim.yazi('KAZ', 'altinBlok', '#8a5c0a'));
+  document.documentElement.style.setProperty('--toprak', `url(${Cizim.dokuUrl('toprak')})`);
+  document.documentElement.style.setProperty('--tas', `url(${Cizim.dokuUrl('tas')})`);
+  $('#at').onclick = zarAt;
   $('#basla').onclick = ayarlariAc;
   $('#devam').onclick = () => ekran(false);
   $('#anasayfa').onclick = () => { if (!hareketli) ekran(true); };

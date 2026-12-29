@@ -2,7 +2,8 @@
 
 Oğuzhan'ın fikirleri ve yapay zekanın desteğiyle yapılmış, 2-6 kişilik, sırayla oynanan bir maden kazma masa oyunu. Zar at, maden kaz, kuyumcuda sat, daha iyi kazma al.
 
-**Oynamak için:** `index.html` dosyasını tarayıcıda aç. Kurulum gerekmez.
+**Oynamak için:** `index.html` dosyasını tarayıcıda aç. Kurulum gerekmez, ama 3 boyutlu çizim (three.js) ve yazı tipi
+internetten yüklendiği için bağlantı gerekir.
 
 ## Dosyalar
 
@@ -10,7 +11,9 @@ Oğuzhan'ın fikirleri ve yapay zekanın desteğiyle yapılmış, 2-6 kişilik, 
 | --- | --- |
 | `js/ayarlar.js` | Fiyatlar, tahtanın sırası, şans kartları. **Oyunu değiştirmek için ilk bakılacak yer.** |
 | `js/motor.js` | Oyunun kuralları (ekrandan bağımsız) |
-| `js/arayuz.js`, `js/cizimler.js`, `stil.css` | Ekran ve çizimler |
+| `js/pikseller.js` | Piksel dokular, yüzler ve simgeler. Harflerle çizilmiş haritaları değiştirerek yeni çizim yapabilirsin. |
+| `js/sahne.js` | three.js ile 3 boyutlu dünya: ada, tahta, madenciler, zar ve hareketler |
+| `js/arayuz.js`, `stil.css` | Menüler, düğmeler ve oyunun akışı |
 | `test/motor.test.js` | Kuralların testleri: `node --test` |
 | `araclar/simulasyon.js` | Binlerce oyun oynatıp ekonomiyi ölçer: `node araclar/simulasyon.js` |
 

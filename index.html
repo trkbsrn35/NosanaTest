@@ -3,23 +3,22 @@
 <head>
 <meta charset="utf-8">
 <title>Salla Kaz</title>
-<meta name="claude:search" content="2-6 kişilik, aynı ekranda sırayla oynanan bir maden kazma masa oyunu. Maden girişli bir giriş sayfasıyla açılır. Zar atıp 20 karelik tahtada ilerlersin, maden kazar, kuyumcuda satar, mağazadan daha iyi kazma alırsın. Soru işaretinde ödül ve ceza kartları çekilir. Toprak renkli, çizimli bir tahtası var. Monopoly benzeri bir kutu oyunu; fiyatlar oyunun içinden değiştirilebilir.">
+<meta name="claude:search" content="2-6 kişilik, aynı ekranda sırayla oynanan bir maden kazma masa oyunu. Three.js ile çizilen, bloklardan yapılmış 3 boyutlu piksel bir dünyada geçer. Zar atıp 20 karelik tahtada ilerlersin, maden kazar, kuyumcuda satar, mağazadan daha iyi kazma alırsın. Soru işaretinde ödül ve ceza kartları çekilir. Küp küp madenciler, dağ, vagon ve cevher blokları var. Monopoly benzeri bir kutu oyunu; fiyatlar oyunun içinden değiştirilebilir.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Lilita+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap">
 <link rel="stylesheet" href="stil.css">
 </head>
 <body>
 <section id="giris">
   <div id="sahne"></div>
   <div id="kapak">
-    <h1>Salla Kaz</h1>
+    <h1 id="ad" aria-label="Salla Kaz"></h1>
     <p>Bu oyun Oğuzhan'ın fikirleri ve yapay zekanın desteğiyle yapılmıştır.</p>
     <div class="dugmeler">
       <button id="devam" class="ana" hidden>Devam et</button>
       <button id="basla" class="ana">Oyuna başla</button>
     </div>
   </div>
-  <div id="ekip" aria-hidden="true"></div>
 </section>
 
 <div id="oyun" hidden>
@@ -32,7 +31,11 @@
 </header>
 
 <main>
-  <section id="tahta" aria-label="Oyun tahtası"></section>
+  <section id="tahta" aria-label="Oyun tahtası">
+    <p id="yok3b">3 boyutlu tahta bu cihazda açılamadı. Oyunu yine de zar atarak oynayabilirsin; nereye geldiğin panelde yazar.</p>
+    <div id="etiketler"></div>
+    <button id="at" class="ana">Zar at</button>
+  </section>
   <div id="yan">
     <section id="panel" aria-live="polite"></section>
     <section id="oyuncular" aria-label="Oyuncular"></section>
@@ -75,9 +78,11 @@
   </form>
 </dialog>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script src="js/ayarlar.js"></script>
 <script src="js/motor.js"></script>
-<script src="js/cizimler.js"></script>
+<script src="js/pikseller.js"></script>
+<script src="js/sahne.js"></script>
 <script src="js/arayuz.js"></script>
 </body>
 </html>

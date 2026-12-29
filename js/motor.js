@@ -330,7 +330,7 @@ const Motor = (() => {
     if (maden) {
       if (seviye(d, o) >= maden.seviye) {
         o.madenler[tur]++;
-        yaz(d, 'iyi', `1 ${maden.ad} kazdı.`);
+        yaz(d, 'iyi', `1 ${maden.ad} kazdı.`, { kazdi: tur });
       } else {
         const gereken = Object.values(d.ayar.kazmalar).find((k) => k.seviye === maden.seviye);
         yaz(d, 'notr', `${maden.ad} kazamadı: ${gereken.ad} gerekiyor.`);
