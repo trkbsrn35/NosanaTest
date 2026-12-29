@@ -66,6 +66,8 @@ const Cizim = (() => {
       '.tT.............',
       '................'],
     soru: ['.wwwwww.', 'wwwwwwww', 'ww....ww', '......ww', '....www.', '...ww...', '...ww...', '........', '...ww...', '...ww...'],
+    hoparlor: ['.....w......', '....ww..w...', '...www...w..', 'wwwwww.w..w.', 'wwwwww..w.w.', 'wwwwww..w.w.', 'wwwwww..w.w.', 'wwwwww.w..w.', '...www...w..', '....ww..w...', '.....w......', '............'],
+    sessiz: ['.....w......', '....ww......', '...www......', 'wwwwww.r...r', 'wwwwww..r.r.', 'wwwwww...r..', 'wwwwww..r.r.', 'wwwwww.r...r', '...www......', '....ww......', '.....w......', '............'],
     ok: ['yyyyyyy', '.yyyyy.', '..yyy..', '...y...'],
   };
 
@@ -211,6 +213,7 @@ const Cizim = (() => {
   const maden = (m) => img(kaydet(m, 16, 16, (p) => haritala(p, HARITA[m === 'elmas' ? 'elmas' : 'maden'], RENK[m])));
   const kazma = (k) => img(kaydet(`kazma-${k}`, 16, 16, (p) => haritala(p, HARITA.kazma, { ...RENK[k], ...SAP })));
   const kare = (t) => img(dokuUrl({ sans: 'kart', kutu: 'sandik' }[t]));
+  const ses = (acik) => img(kaydet(`ses-${acik}`, 12, 12, (p) => haritala(p, HARITA[acik ? 'hoparlor' : 'sessiz'], { w: '#ffffff', r: '#ff6b5e' })));
   const zar = (n) => img(dokuUrl(`zar${n}`, 15, 15), `Zar: ${n}`);
   const piyon = (i) => img(kaydet(`piyon${i}`, 14, 14, (p) => {
     const [ana, koyu] = OYUNCU[i];
@@ -240,5 +243,5 @@ const Cizim = (() => {
     return k;
   }
 
-  return { maden, kazma, kare, piyon, zar, yazi, dokuUrl, OYUNCU, RENK, SAP, HARITA, YUZ, atlas, yeri };
+  return { maden, kazma, kare, piyon, zar, ses, yazi, dokuUrl, OYUNCU, RENK, SAP, HARITA, YUZ, atlas, yeri };
 })();

@@ -21,8 +21,8 @@
         const m = d.ayar.madenler[t];
         return { i, html: `${kareAdi(t)}${m ? ` <small>${m.deger}</small>` : ''}` };
       }),
-      { html: 'Şans kartları', nokta: [-36, 12, 26] },
-    ]);
+      { html: 'Şans kartları' },
+    ], $('#at'));
   }
 
   function piyonlariCiz() {
@@ -31,18 +31,16 @@
   }
 
   function oyuncularCiz() {
-    $('#oyuncular').className = d.oyuncular.length > 2 ? 'kalabalik' : '';
     $('#oyuncular').innerHTML = d.oyuncular.map((o, i) => {
       const madenler = Object.keys(o.madenler).map((m) =>
         `<li class="${o.madenler[m] ? '' : 'yok'}" title="${d.ayar.madenler[m].ad}">${Cizim.maden(m)}<b aria-label="${d.ayar.madenler[m].ad}: ${o.madenler[m]}">${o.madenler[m]}</b></li>`).join('');
       const enIyi = [...o.kazmalar].sort((a, b) => d.ayar.kazmalar[b].seviye - d.ayar.kazmalar[a].seviye)[0];
       const durum = o.batti ? 'Battı' : o.beklet ? `${o.beklet} tur bekleyecek` : enIyi ? d.ayar.kazmalar[enIyi].ad : 'Kazması yok';
       return `<article class="${i === d.sira && d.asama !== 'bitti' ? 'sirada' : ''}" style="--koyu-renk:${Cizim.OYUNCU[i][1]}">
-        <h3>${Cizim.piyon(i)}<span>${esc(o.ad)}<small>${durum}</small></span></h3>
-        <p class="para">${o.para} <small>lira</small></p>
+        ${Cizim.piyon(i)}<h3>${esc(o.ad)}<small>${durum}</small></h3><p class="para" aria-label="${o.para} lira">${o.para}</p>
         <ul>${madenler}</ul>
+        ${d.asama === 'bitti' || o.batti ? '' : `<button class="pes" data-pes="${i}" aria-pressed="${o.pes}" aria-label="${esc(o.ad)}: ${o.pes ? 'pes etmekten vazgeç' : 'pes et'}">${o.pes ? 'Geri al' : 'Pes et'}</button>`}
         ${o.kartlar.length ? `<p class="eldekiler">${o.kartlar.map((k) => `<span>${Motor.kartBul(d, k.id).ad}</span>`).join('')}</p>` : ''}
-        ${d.asama === 'bitti' || o.batti ? '' : `<button class="sade pes" data-pes="${i}" aria-pressed="${o.pes}">${o.pes ? 'Pes etti, geri al' : 'Pes et'}</button>`}
       </article>`;
     }).join('');
   }
@@ -134,6 +132,7 @@
     $('#at').disabled = true;
     const yol = Motor.zarAt(d);
     sakla(KAYIT, d); // sayfa yürürken yenilenirse zar yeniden atılamasın
+    Ses.cal('zar', matchMedia('(prefers-reduced-motion: reduce)').matches);
     await Sahne.zarYuvarla(d.zar);
     await oynat(yol, d.zar.reduce((a, b) => a + b, 0));
   }
@@ -144,39 +143,71 @@
     hareketli = true;
     const i = d.sira;
     for (const y of yol.slice(0, zarAdimi)) await Sahne.yuru(i, y);
-    if (zarAdimi && d.mesajlar.some((m) => m.kart)) await Sahne.kartCek();
+    const kart = zarAdimi && d.mesajlar.find((m) => m.kart);
+    if (kart) {
+      Ses.cal('kart');
+      await Sahne.kartCek();
+      const { tur } = Motor.kartBul(d, kart.kart);
+      const kotu = tur === 'ceza' || (tur === 'soru' && d.mesajlar.some((m) => m.zar && m.tur === 'kotu'));
+      Ses.cal(kotu ? 'ceza' : 'odul');
+    }
     for (const y of yol.slice(zarAdimi)) await Sahne.yuru(i, y);
     const kazi = d.mesajlar.find((m) => m.kazdi);
-    if (kazi) await Sahne.kaz(i, d.oyuncular[i].yer, kazi.kazdi);
+    if (kazi) {
+      await Sahne.kaz(i, d.oyuncular[i].yer, kazi.kazdi);
+      Ses.cal('maden', kazi.kazdi);
+    } else if (!kart && d.ayar.madenler[Motor.kare(d)]) Ses.cal('tok'); // kazması yetmedi
+    if (d.asama === 'bitti') Ses.cal('kazandi');
     hareketli = false;
     ciz();
   }
 
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
+    if (b?.matches('[data-ses]')) { Ses.degistir(); sesDugmeleri(); return; }
     if (!b || hareketli) return;
     const { sat, ksat, al, pes, kart, karar, hedef } = b.dataset;
     if (karar) {
       const yol = Motor.cezaKarari(d, karar === '1');
       sakla(KAYIT, d);
+      Ses.cal(karar === '1' ? 'odul' : 'ceza');
       oynat(yol);
       return;
     }
-    if (sat) Motor.madenSat(d, sat);
-    else if (ksat) Motor.kazmaSat(d, ksat);
-    else if (al) Motor.kazmaAl(d, al);
-    else if (kart) Motor.kartKullan(d, kart);
-    else if (hedef) Motor.hedefSec(d, Number(hedef));
-    else if ('hedefyok' in b.dataset) Motor.hedefVazgec(d);
-    else if (pes) Motor.pesEt(d, Number(pes));
-    else if ('kutu' in b.dataset) Motor.kutuAl(d);
+    const sonuncu = () => d?.mesajlar.at(-1)?.tur;
+    const dolandirici = d?.hedef?.etki.dolandir || kart === 'dolandirici';
+    let oldu; let ses;
+    if (sat) { oldu = Motor.madenSat(d, sat); ses = 'para'; }
+    else if (ksat) { oldu = Motor.kazmaSat(d, ksat); ses = 'para'; }
+    else if (al) { oldu = Motor.kazmaAl(d, al); ses = 'al'; }
+    else if (kart || hedef) {
+      oldu = kart ? Motor.kartKullan(d, kart) : Motor.hedefSec(d, Number(hedef));
+      ses = d.asama === 'hedef' ? 'tik' : kart === 'birikim' ? 'maden' : dolandirici ? (sonuncu() === 'kotu' ? 'polis' : 'dolandir') : sonuncu() === 'iyi' ? 'maden' : 'tok';
+    } else if ('hedefyok' in b.dataset) { oldu = Motor.hedefVazgec(d); ses = 'tik'; }
+    else if (pes) { oldu = Motor.pesEt(d, Number(pes)); ses = d.asama === 'bitti' ? 'kazandi' : d.oyuncular[pes].pes ? 'pes' : 'tik'; }
+    else if ('kutu' in b.dataset) { oldu = Motor.kutuAl(d); ses = sonuncu() === 'iyi' ? 'odul' : 'tok'; }
     else if ('hepsi' in b.dataset) {
       const o = Motor.siradaki(d);
-      for (const m in o.madenler) Motor.madenSat(d, m, o.madenler[m]);
-    } else if ('bitir' in b.dataset) Motor.sirayiBitir(d);
-    else if ('yeni' in b.dataset) { ayarlariAc(); return; } else return;
+      for (const m in o.madenler) oldu = Motor.madenSat(d, m, o.madenler[m]) || oldu;
+      ses = 'para';
+    } else if ('bitir' in b.dataset) { oldu = Motor.sirayiBitir(d); ses = 'sira'; }
+    else {
+      if (b.id !== 'at') Ses.cal('tik');
+      if ('yeni' in b.dataset) ayarlariAc();
+      return;
+    }
+    if (oldu) Ses.cal(ses);
     ciz();
   });
+
+  function sesDugmeleri() {
+    document.querySelectorAll('[data-ses]').forEach((b) => {
+      b.innerHTML = Cizim.ses(Ses.acik);
+      b.setAttribute('aria-label', Ses.acik ? 'Sesi kapat' : 'Sesi aç');
+      b.title = b.getAttribute('aria-label');
+    });
+  }
+  sesDugmeleri();
 
   // ---- Yeni oyun ve ayarlar ----
   // [yol, etiket]: yol, AYARLAR içindeki değerin yeri

@@ -13,6 +13,7 @@ internetten yüklendiği için bağlantı gerekir.
 | `js/motor.js` | Oyunun kuralları (ekrandan bağımsız) |
 | `js/pikseller.js` | Piksel dokular, yüzler ve simgeler. Harflerle çizilmiş haritaları değiştirerek yeni çizim yapabilirsin. |
 | `js/sahne.js` | three.js ile 3 boyutlu dünya: ada, tahta, madenciler, zar ve hareketler |
+| `js/sesler.js` | Ses efektleri. Dosya yok, hepsi notalardan üretilir; `EFEKT` listesine satır ekleyerek yeni ses yapabilirsin. |
 | `js/arayuz.js`, `stil.css` | Menüler, düğmeler ve oyunun akışı |
 | `test/motor.test.js` | Kuralların testleri: `node --test` |
 | `araclar/simulasyon.js` | Binlerce oyun oynatıp ekonomiyi ölçer: `node araclar/simulasyon.js` |
