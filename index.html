@@ -2,23 +2,40 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>Maden oyunu</title>
-<meta name="claude:search" content="İki kişilik, aynı ekranda sırayla oynanan bir maden kazma masa oyunu. Zar atıp 20 karelik tahtada ilerlersin, maden kazar, kuyumcuda satar, mağazadan daha iyi kazma alırsın. Soru işaretinde ödül ve ceza kartları çekilir. Toprak renkli, çizimli bir tahtası var. Monopoly benzeri bir kutu oyunu; fiyatlar oyunun içinden değiştirilebilir.">
+<title>Salla Kaz</title>
+<meta name="claude:search" content="2-6 kişilik, aynı ekranda sırayla oynanan bir maden kazma masa oyunu. Maden girişli bir giriş sayfasıyla açılır. Zar atıp 20 karelik tahtada ilerlersin, maden kazar, kuyumcuda satar, mağazadan daha iyi kazma alırsın. Soru işaretinde ödül ve ceza kartları çekilir. Toprak renkli, çizimli bir tahtası var. Monopoly benzeri bir kutu oyunu; fiyatlar oyunun içinden değiştirilebilir.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Lilita+One&display=swap">
 <link rel="stylesheet" href="stil.css">
 </head>
 <body>
+<section id="giris">
+  <div id="sahne"></div>
+  <div id="kapak">
+    <h1>Salla Kaz</h1>
+    <p>Bu oyun Oğuzhan'ın fikirleri ve yapay zekanın desteğiyle yapılmıştır.</p>
+    <div class="dugmeler">
+      <button id="devam" class="ana" hidden>Devam et</button>
+      <button id="basla" class="ana">Oyuna başla</button>
+    </div>
+  </div>
+  <div id="ekip" aria-hidden="true"></div>
+</section>
+
+<div id="oyun" hidden>
 <header>
-  <h1>Maden oyunu</h1>
-  <button id="yeni" class="sade">Yeni oyun ve ayarlar</button>
+  <h2>Salla Kaz</h2>
+  <div>
+    <button id="anasayfa" class="sade">Ana sayfa</button>
+    <button id="yeni" class="sade">Yeni oyun</button>
+  </div>
 </header>
 
 <main>
   <section id="tahta" aria-label="Oyun tahtası"></section>
   <div id="yan">
-    <section id="oyuncular" aria-label="Oyuncular"></section>
     <section id="panel" aria-live="polite"></section>
+    <section id="oyuncular" aria-label="Oyuncular"></section>
   </div>
 </main>
 
@@ -35,7 +52,7 @@
       <li>Madenlerini ve kazmalarını yalnızca kuyumcuda satabilirsin.</li>
       <li>Mağazadan sıradaki kazmayı ya da şans kutusunu alabilirsin.</li>
       <li>Soru işaretinde kart çekersin: ödül, ceza ya da zarına göre ikisinden biri. Boş alanda hiçbir şey olmaz.</li>
-      <li>Borcunu ödeyemeyen batar ve oyunu kaybeder. İki oyuncu da pes ederse en zengin olan kazanır.</li>
+      <li>Borcunu ödeyemeyen batar ve oyunu kaybeder. Herkes pes ederse en zengin olan kazanır.</li>
     </ul>
   </div>
   <div>
@@ -44,15 +61,15 @@
   </div>
 </section>
 
+</div>
+
 <dialog id="ayarlar" aria-labelledby="ayarBaslik">
   <form id="ayarForm" method="dialog">
     <h2 id="ayarBaslik">Yeni oyun</h2>
-    <p>Fiyatları deneyerek en eğlenceli dengeyi bulun. Değişiklikler yeni oyunda geçerli olur.</p>
-    <div id="alanlar"></div>
-    <p id="uyari">Yeni oyun başlayınca şu anki oyun silinir.</p>
+        <div id="alanlar"></div>
+    <p id="uyari">Yeni oyun başlayınca yarım kalan oyun silinir.</p>
     <div class="dugmeler">
       <button type="submit" class="ana">Oyunu başlat</button>
-      <button type="button" id="varsayilan" class="sade">İlk değerlere dön</button>
       <button type="button" id="vazgec" class="sade">Vazgeç</button>
     </div>
   </form>

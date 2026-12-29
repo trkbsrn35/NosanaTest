@@ -40,9 +40,12 @@ const Cizim = (() => {
   };
   const kare = (t) => (KARE[t] ? svg(KARE[t]) : maden(t));
 
+  // Oyuncu renkleri: [ana renk, koyu ton]
+  const OYUNCU = [['#1f7ae0', '#124f9c'], ['#e23d6d', '#9c1f47'], ['#3fae52', '#1f6b30'], ['#f08a1c', '#9c5207'], ['#8f5fdd', '#5a2f9c'], ['#f4d533', '#7d6405']];
+
   // Baretli madenci piyonu
   const piyon = (i) => {
-    const [a, g] = [['#1f7ae0', '#124f9c'], ['#e23d6d', '#9c1f47']][i];
+    const [a, g] = OYUNCU[i];
     return svg(`<ellipse cx="24" cy="44" rx="14" ry="3.500" fill="#0004"/><path d="M11 43c0-11 5-16 13-16s13 5 13 16z" fill="${a}"/><path d="M27 27c7 1 10 7 10 16h-8z" fill="${g}"/>
       <circle cx="24" cy="21" r="9.500" fill="#f2c39b"/><path d="M27 12a9.500 9.500 0 010 18c3-5 3-12 0-18z" fill="#d79d70"/><circle cx="21" cy="22" r="1.500" fill="#33201a"/><circle cx="28" cy="22" r="1.500" fill="#33201a"/>
       <path d="M12 18C12 8 17 4 24 4s12 4 12 14z" fill="${a}"/><path d="M28 5c5 1 8 5 8 13h-6z" fill="${g}"/><path d="M9 17h30v3.500H9z" fill="${g}"/><circle cx="24" cy="12" r="4" fill="#fff6c9"/>`);
@@ -51,6 +54,13 @@ const Cizim = (() => {
   const NOKTA = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   const zar = (n) => `<svg viewBox="0 0 48 48" role="img" aria-label="Zar: ${n}"><rect x="2" y="4" width="44" height="43" rx="10" fill="#cbb9a5"/><rect x="2" y="1" width="44" height="43" rx="10" fill="#fffaf2"/>${
     NOKTA[n].map((p) => `<circle cx="${12 + (p % 3) * 12}" cy="${10.5 + Math.floor(p / 3) * 12}" r="4.200" fill="#3a1f2b"/>`).join('')}</svg>`;
+
+  const tunel = `<path d="M118 322v-54c0-34 22-54 52-54s52 20 52 54v54z" fill="#8a5a30"/><path d="M130 322v-52c0-28 16-44 40-44s40 16 40 44v52z" fill="#220d18"/>
+    <path d="M108 262h124v13H108z" fill="#b07a45"/><path d="M108 271h124v4H108z" fill="#6b3f1f"/><circle cx="170" cy="244" r="8" fill="#ffe48a"/><circle cx="170" cy="244" r="17" fill="#ffe48a" opacity=".25"/>
+    <path d="M150 318h9L118 400H96zM181 318h9l54 82h-22z" fill="#b9a79c"/><path d="M143 334h54l4 7h-62zM130 356h81l6 9h-94zM114 382h114l7 11H106z" fill="#7a4a28"/>`;
+  const vagon = `<path d="M262 286h92l-11 40h-70z" fill="#8795a3"/><path d="M322 286h32l-11 40h-26z" fill="#5a6673"/><path d="M257 280h102v9H257z" fill="#cfd8e0"/>
+    <path d="M266 280l12-20 16-4 10 14 13-17 18 9 12 18z" fill="#f5bd2e"/><path d="M304 270l13-17 18 9 12 18h-36z" fill="#b97c0c"/><path d="M286 280l8-14 14 1 6 13z" fill="#4fd2e2"/>
+    <circle cx="282" cy="330" r="11" fill="#2b1520"/><circle cx="282" cy="330" r="4.500" fill="#cfd8e0"/><circle cx="334" cy="330" r="11" fill="#2b1520"/><circle cx="334" cy="330" r="4.500" fill="#cfd8e0"/>`;
 
   // Tahtanın ortasındaki dağ ve maden girişi
   const manzara = `<svg viewBox="62 0 306 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -62,13 +72,24 @@ const Cizim = (() => {
     <path d="M150 108c30-10 44 18 70 26 50 16 110 100 190 170v20C330 270 300 260 262 218c-24-28-50-20-64-50-10-22-28-34-48-60z" fill="#5c2536"/>
     <path d="M150 108c-40 14-70 60-96 104 34-30 60-40 74-66 8-14 12-26 22-38z" fill="#c9705c"/>
     <path d="M0 318c90-24 300-24 400 0v82H0z" fill="#4a1f2e"/>
-    <path d="M118 322v-54c0-34 22-54 52-54s52 20 52 54v54z" fill="#8a5a30"/><path d="M130 322v-52c0-28 16-44 40-44s40 16 40 44v52z" fill="#220d18"/>
-    <path d="M108 262h124v13H108z" fill="#b07a45"/><path d="M108 271h124v4H108z" fill="#6b3f1f"/><circle cx="170" cy="244" r="8" fill="#ffe48a"/><circle cx="170" cy="244" r="17" fill="#ffe48a" opacity=".25"/>
-    <path d="M150 318h9L118 400H96zM181 318h9l54 82h-22z" fill="#b9a79c"/><path d="M143 334h54l4 7h-62zM130 356h81l6 9h-94zM114 382h114l7 11H106z" fill="#7a4a28"/>
-    <path d="M262 286h92l-11 40h-70z" fill="#8795a3"/><path d="M322 286h32l-11 40h-26z" fill="#5a6673"/><path d="M257 280h102v9H257z" fill="#cfd8e0"/>
-    <path d="M266 280l12-20 16-4 10 14 13-17 18 9 12 18z" fill="#f5bd2e"/><path d="M304 270l13-17 18 9 12 18h-36z" fill="#b97c0c"/><path d="M286 280l8-14 14 1 6 13z" fill="#4fd2e2"/>
-    <circle cx="282" cy="330" r="11" fill="#2b1520"/><circle cx="282" cy="330" r="4.500" fill="#cfd8e0"/><circle cx="334" cy="330" r="11" fill="#2b1520"/><circle cx="334" cy="330" r="4.500" fill="#cfd8e0"/>
+    ${tunel}${vagon}
   </svg>`;
 
-  return { maden, kazma, kare, piyon, zar, manzara };
+  // Giriş sayfasının sahnesi. Telefonda yalnızca ortası görünür: tünel x=600'de.
+  const taslar = (liste) => liste.map(([x, y, b, m]) => `<svg x="${x}" y="${y}" width="${b}" height="${b}" viewBox="0 0 48 48">${m === 'elmas' ? tas(RENK.elmas) : parca(RENK[m])}</svg>`).join('');
+  const giris = `<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="gok2" x2="0" y2="1"><stop stop-color="#ef7a5f"/><stop offset=".7" stop-color="#ffd59a"/></linearGradient>
+    <linearGradient id="dag2" x2="0" y2="1"><stop stop-color="#a24f4a"/><stop offset="1" stop-color="#6b2b3a"/></linearGradient></defs>
+    <path fill="url(#gok2)" d="M0 0h1200v700H0z"/><circle cx="905" cy="215" r="78" fill="#fff1cd"/>
+    <path d="M0 430c90-120 170-150 260-70s130 40 210-10 190-60 280 10 170 50 240 0 130-60 210 20v320H0z" fill="#e89a72"/>
+    <path d="M-20 560C70 430 130 330 215 320s120 90 210 130 140 60 240 110v140H-20z" fill="#c4685a"/><path d="M215 320c50-6 90 40 130 80-20 60 20 120 90 180H300c-20-90-10-190-85-260z" fill="#8f4048"/>
+    <path d="M1220 520c-60-90-130-150-190-140s-90 70-170 100-150 50-220 90v130h580z" fill="#c4685a"/><path d="M1030 380c60-10 130 50 190 140v80h-90c0-90-30-170-100-220z" fill="#8f4048"/>
+    <path d="M250 620C370 500 450 300 560 262c50-16 80 26 130 44 100 36 170 200 300 314z" fill="url(#dag2)"/><path d="M560 262c50-16 80 26 130 44 100 36 170 200 300 314H820c-30-90-60-150-110-180-60-34-60-120-150-178z" fill="#54212f"/><path d="M560 262c-80 28-140 140-200 236 60-60 110-80 140-130 24-40 30-70 60-106z" fill="#c9705c"/>
+    <path d="M0 590c240-50 940-54 1200 0v110H0z" fill="#4a1f2e"/><path d="M0 640c300-30 900-30 1200 0v60H0z" fill="#3b1c2b"/>
+    <g transform="translate(396 212) scale(1.2)">${tunel}</g>
+    <g transform="translate(470 196) scale(1.25)">${vagon}</g>
+    ${taslar([[290, 556, 84, 'altin'], [220, 580, 64, 'komur'], [365, 590, 52, 'elmas'], [90, 590, 90, 'bakir'], [985, 584, 86, 'bor'], [1080, 600, 62, 'elmas']])}
+  </svg>`;
+
+  return { maden, kazma, kare, piyon, zar, manzara, giris, OYUNCU };
 })();

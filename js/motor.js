@@ -13,8 +13,6 @@ const Motor = (() => {
   const kartBul = (d, id) => d.ayar.kartlar.find((k) => k.id === id);
   const eldeKart = (o, id) => o.kartlar.find((k) => k.id === id);
   const kartBirak = (o, id) => { o.kartlar = o.kartlar.filter((k) => k.id !== id); };
-  // Sıradaki oyuncunun rakibi (iki kişilik oyunda diğer oyuncu)
-  const rakip = (d) => d.oyuncular.find((o, i) => i !== d.sira && !o.batti);
   // Eldeki madenler, ucuzdan pahalıya
   const eldekiMadenler = (d, o) => Object.keys(o.madenler).filter((m) => o.madenler[m] > 0)
     .sort((a, b) => d.ayar.madenler[a].deger - d.ayar.madenler[b].deger);
@@ -34,9 +32,10 @@ const Motor = (() => {
       })),
       sira: 0,
       hamle: 1,
-      asama: 'zar', // 'zar' -> ('ceza') -> 'karar' -> sıra değişir ... -> 'bitti'
+      asama: 'zar', // 'zar' -> ('ceza') -> ('hedef') -> 'karar' -> sıra değişir ... -> 'bitti'
       deste: [],    // çekilmeyi bekleyen kartlar
       bekleyen: null, // 'ceza' aşamasında: oyuncunun kabul edeceği ya da kurtulacağı ceza
+      hedef: null,    // 'hedef' aşamasında: { etki, donus } — oyuncu birini seçince etki uygulanır
       zar: [],
       kutuAlindi: false,
       mesajlar: [], // bu hamlede olanlar
@@ -90,6 +89,7 @@ const Motor = (() => {
       return;
     }
     o.para = 0;
+    o.kartlar = [];
     o.batti = true;
     yaz(d, 'kotu', `${tutar} lirayı ödeyemedi ve battı!`);
   }
@@ -149,14 +149,50 @@ const Motor = (() => {
     return true;
   }
 
+  // Bu etki için seçilebilecek oyuncuların numaraları
+  function hedefler(d, etki) {
+    const o = siradaki(d);
+    const digerleri = d.oyuncular.map((_, i) => i).filter((i) => i !== d.sira && !d.oyuncular[i].batti);
+    if (etki.bakirAl) return digerleri.filter((i) => d.oyuncular[i].madenler.bakir > 0);
+    if (etki.dolandir) return digerleri.filter((i) => eldekiMadenler(d, d.oyuncular[i]).length > 0);
+    if (etki.bakirVer) return o.madenler.bakir > 0 ? digerleri : [];
+    if (etki.madenVer === 'rakip') return eldekiMadenler(d, o).length ? digerleri : [];
+    return null; // kimseyi seçmek gerekmiyor
+  }
+
+  function hedefSec(d, i) {
+    if (d.asama !== 'hedef' || !hedefler(d, d.hedef.etki).includes(i)) return false;
+    const { etki, donus } = d.hedef;
+    d.hedef = null;
+    d.asama = donus;
+    uygula(d, etki, null, [], d.oyuncular[i]);
+    return true;
+  }
+
+  // Dolandırıcı kartını kullanmaktan vazgeçilebilir; kart cezalarından vazgeçilemez
+  function hedefVazgec(d) {
+    if (d.asama !== 'hedef' || !d.hedef.etki.dolandir) return false;
+    d.asama = d.hedef.donus;
+    d.hedef = null;
+    return true;
+  }
+
   function madenGecir(d, m, kimden, kime) {
     kimden.madenler[m]--;
     if (kime) kime.madenler[m]++;
   }
 
-  function uygula(d, etki, rnd, yol) {
+  function uygula(d, etki, rnd, yol, r) {
     const o = siradaki(d);
-    const r = rakip(d);
+    if (!r) {
+      const secenekler = hedefler(d, etki) || [];
+      if (secenekler.length > 1) {
+        d.hedef = { etki, donus: d.asama };
+        d.asama = 'hedef';
+        return;
+      }
+      r = d.oyuncular[secenekler[0]];
+    }
     const ad = (m) => d.ayar.madenler[m].ad;
     if (etki.git) {
       const n = d.ayar.tahta.length;
@@ -208,10 +244,22 @@ const Motor = (() => {
       } else yaz(d, 'notr', 'Verecek bakırı yok.');
     }
     if (etki.bakirAl) {
-      if (r.madenler.bakir) {
+      if (r) {
         madenGecir(d, 'bakir', r, o);
         yaz(d, 'iyi', `1 Bakır aldı, veren: ${r.ad}.`);
-      } else yaz(d, 'notr', 'Rakibinin bakırı yok, bir şey alamadı.');
+      } else yaz(d, 'notr', 'Kimsede bakır yok, bir şey alamadı.');
+    }
+    if (etki.dolandir) {
+      kartBirak(o, 'dolandirici');
+      if (eldeKart(r, 'polis')) {
+        kartBirak(r, 'polis');
+        o.beklet++;
+        yaz(d, 'kotu', `${r.ad} polisi çağırdı! Dolandırıcı yakalandı, 1 tur bekleyecek.`);
+      } else {
+        const m = eldekiMadenler(d, r).pop();
+        madenGecir(d, m, r, o);
+        yaz(d, 'iyi', `Dolandırıcı kartıyla 1 ${ad(m)} aldı, veren: ${r.ad}.`);
+      }
     }
     if (etki.kazmaDusur) {
       const k = [...o.kazmalar].sort((a, b) => d.ayar.kazmalar[b].seviye - d.ayar.kazmalar[a].seviye)[0];
@@ -257,7 +305,7 @@ const Motor = (() => {
     const k = eldeKart(siradaki(d), id);
     if (!k) return false;
     if (id === 'birikim') return k.tur > 0;
-    if (id === 'dolandirici') return eldekiMadenler(d, rakip(d)).length > 0;
+    if (id === 'dolandirici') return hedefler(d, { dolandir: true }).length > 0;
     return false; // polis ve kurtul kendiliğinden devreye girer
   }
 
@@ -265,22 +313,13 @@ const Motor = (() => {
     if (!kartKullanilabilir(d, id)) return false;
     const o = siradaki(d);
     const { tur } = eldeKart(o, id);
-    kartBirak(o, id);
     if (id === 'birikim') {
+      kartBirak(o, id);
       o.madenler.komur += tur;
       yaz(d, 'iyi', `Birikim kartını bozdurdu: ${tur} Kömür kazandı.`);
       return true;
     }
-    const r = rakip(d);
-    if (eldeKart(r, 'polis')) {
-      kartBirak(r, 'polis');
-      o.beklet++;
-      yaz(d, 'kotu', 'Polis dolandırıcıyı yakaladı! 1 tur bekleyecek.');
-    } else {
-      const m = eldekiMadenler(d, r).pop();
-      madenGecir(d, m, r, o);
-      yaz(d, 'iyi', `Dolandırıcı kartıyla 1 ${d.ayar.madenler[m].ad} aldı, veren: ${r.ad}.`);
-    }
+    uygula(d, { dolandir: true });
     return true;
   }
 
@@ -392,7 +431,7 @@ const Motor = (() => {
 
   return {
     yeniOyun, zarAt, madenSat, kazmaSat, kazmaAl, kutuAl, sirayiBitir, pesEt, cezaKarari, kartKullan,
-    kartKullanilabilir, kartBul,
+    kartKullanilabilir, kartBul, hedefler, hedefSec, hedefVazgec,
     siradaki, kare, seviye, zenginlik, kazmaSatisFiyati, kazmaAlinabilir,
   };
 })();

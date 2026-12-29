@@ -46,7 +46,7 @@ const AYARLAR = {
   //       madenVer ('rakip' ya da 'sirket') | geri | beklet | kazmaDusur | bakirVer | bakirAl
   kartlar: [
     { id: 'polis', tur: 'odul', ad: 'Polis kartı', sakla: true, metin: 'Elinde tut: Dolandırıcı sana gelirse onu yakalar.' },
-    { id: 'dolandirici', tur: 'odul', ad: 'Dolandırıcı kartı', sakla: true, metin: 'İstediğin zaman kullan: Rakibinin en değerli madenini al.' },
+    { id: 'dolandirici', tur: 'odul', ad: 'Dolandırıcı kartı', sakla: true, metin: 'İstediğin zaman kullan: Seçtiğin kişinin en değerli madenini al.' },
     { id: 'kurtul', tur: 'odul', ad: 'Cezadan kurtul kartı', sakla: true, metin: 'Elinde tut: Bir cezadan kurtulmanı sağlar.' },
     { id: 'birikim', tur: 'odul', ad: 'Birikim kartı', sakla: true, metin: 'Tuttuğun tur kadar kömür kazanırsın.' },
     { id: 'kampanya', tur: 'odul', metin: 'Kazma şirketi kampanya yaptı, kazmanın seviyesi arttı!', etki: { kampanya: true } },

@@ -205,3 +205,66 @@ test('dolandırıcı en değerli madeni alır, polis onu yakalar', () => {
   assert.ok(M.kartKullan(d, 'dolandirici'));
   assert.deepEqual([r.madenler.komur, r.kartlar.length, o.kartlar.length, o.beklet], [1, 0, 0, 1]);
 });
+
+// ---- Çok kişilik oyun ----
+const kalabalik = (n) => M.yeniOyun(['A', 'B', 'C', 'D', 'E', 'F'].slice(0, n), { ...AYAR, baslangicParasi: 100 });
+
+test('ikiden fazla kişide maden verilecek kişi seçilir', () => {
+  const d = kalabalik(4);
+  d.oyuncular[0].madenler.komur = 1;
+  d.deste = ['kisiyeVer'];
+  gel(d, 'sans');
+  assert.equal(d.asama, 'hedef');
+  assert.equal(M.sirayiBitir(d), false);
+  assert.equal(M.hedefVazgec(d), false, 'cezadan vazgeçilemez');
+  assert.equal(M.hedefSec(d, 0), false, 'kendini seçemez');
+  assert.ok(M.hedefSec(d, 2));
+  assert.deepEqual([d.oyuncular[0].madenler.komur, d.oyuncular[2].madenler.komur, d.asama], [0, 1, 'karar']);
+});
+
+test('dolandırıcı yalnızca madeni olanı seçer, vazgeçince kart elde kalır', () => {
+  const d = kalabalik(4);
+  d.oyuncular[0].kartlar = [{ id: 'dolandirici', tur: 0 }];
+  d.oyuncular[1].madenler.elmas = 1; d.oyuncular[3].madenler.bor = 1;
+  M.kartKullan(d, 'dolandirici');
+  assert.deepEqual(M.hedefler(d, d.hedef.etki), [1, 3]);
+  assert.ok(M.hedefVazgec(d));
+  assert.deepEqual([d.asama, d.oyuncular[0].kartlar.length], ['zar', 1]);
+  M.kartKullan(d, 'dolandirici');
+  M.hedefSec(d, 3);
+  assert.deepEqual([d.asama, d.oyuncular[0].madenler.bor, d.oyuncular[0].kartlar.length], ['zar', 1, 0]);
+});
+
+test('kalabalıkta biri batınca oyun sürer, tek kişi kalınca biter', () => {
+  const d = M.yeniOyun(['A', 'B', 'C'], { ...AYAR, baslangicParasi: 0, turMasrafi: 50 });
+  for (const kalan of [2, 1]) {
+    M.siradaki(d).yer = 19;
+    M.zarAt(d, zar(1));
+    assert.equal(d.oyuncular.filter((o) => !o.batti).length, kalan);
+    M.sirayiBitir(d);
+  }
+  assert.deepEqual([d.asama, d.kazanan], ['bitti', 2]);
+});
+
+test('2-6 kişilik rastgele oyunlar hiç takılmaz ve eksiye düşmez', () => {
+  const sec = (l) => l[Math.floor(Math.random() * l.length)];
+  for (let i = 0; i < 300; i++) {
+    const d = M.yeniOyun(['A', 'B', 'C', 'D', 'E', 'F'].slice(0, 2 + (i % 5)), { ...AYAR, turMasrafi: i % 3 ? 0 : 100 });
+    for (let h = 0; h < 300 && d.asama !== 'bitti'; h++) {
+      const kart = sec(['dolandirici', 'birikim']);
+      if (Math.random() < 0.3) M.kartKullan(d, kart);
+      if (d.asama === 'hedef') assert.ok(M.hedefSec(d, sec(M.hedefler(d, d.hedef.etki))));
+      assert.ok(M.zarAt(d));
+      if (d.asama === 'ceza') M.cezaKarari(d, Math.random() < 0.5);
+      if (d.asama === 'hedef') assert.ok(M.hedefSec(d, sec(M.hedefler(d, d.hedef.etki))));
+      if (d.asama === 'bitti') break;
+      for (const m in AYAR.madenler) M.madenSat(d, m);
+      for (const k in AYAR.kazmalar) M.kazmaAl(d, k);
+      M.kutuAl(d);
+      for (const o of d.oyuncular) assert.ok(o.para >= 0 && Object.values(o.madenler).every((n) => n >= 0));
+      const elde = d.oyuncular.flatMap((o) => o.kartlar.map((k) => k.id));
+      assert.equal(new Set([...elde, ...d.deste]).size, elde.length + d.deste.length, 'aynı karttan iki tane olmaz');
+      assert.ok(M.sirayiBitir(d));
+    }
+  }
+});
