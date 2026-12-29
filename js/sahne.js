@@ -399,7 +399,7 @@ const Sahne = (() => {
       const a = Math.random() * 6.283; const h = 14 + Math.random() * 30;
       kirintilar.push({ x, y: yy, z, vx: Math.cos(a) * h, vz: Math.sin(a) * h, vy: 40 + Math.random() * 50, b: 1.6 + Math.random() * 2.2, omur: 0.9, renk: renkler[k % renkler.length] });
     }
-    kirintilar = kirintilar.slice(-80);
+    kirintilar = kirintilar.slice(-160);
   }
   // Kazmayı üç kez vurur, cevher kırılır ve yenisi çıkar
   async function kaz(i, kareNo, tur) {
@@ -435,11 +435,80 @@ const Sahne = (() => {
     });
   }
 
+  // ---- Ödül töreni ----
+  let toren, kursu, kaide, kupa, torenSira = [];
+  const KURSU = [[0, 24, 'altinBlok'], [-25, 16, 'mermer'], [25, 10, 'tahta']]; // [x, boy, doku]: birinci ortada
+  function torenKur() {
+    const y = yigin();
+    y.kutu(-84, -10, -46, 168, 10, 112, { yan: 'toprak', ust: 'cim' }).kutu(-72, 0, -38, 144, UST, 92, 'tahta', '#ffe2b8');
+    for (let k = 0; k < 18; k++) y.kutu(-72 + k * 8, UST, -36 + (k % 2) * 2, 8, 74, 3, 'bez', k % 2 ? '#a3252a' : '#8a1d24'); // perde
+    y.kutu(-76, UST + 74, -38, 152, 8, 9, 'tenteAltin');
+    for (const x of [-68, 62]) y.kutu(x, UST, -26, 6, 34, 6, 'odun').kutu(x + 1, UST + 34, -25, 4, 6, 4, 'duz', '#ffd84a');
+    const k = yigin();
+    KURSU.forEach(([x, boy, doku], i) => k.kutu(x - 12, UST, -20, 24, boy, 22, doku).kabart(HARITA[i + 1], { w: '#3b2a1a' }, x - 2.4, UST + boy / 2 - 4, 1.5, 1, 1.6));
+    kursu = k.bitir();
+    kaide = yigin().kutu(-26, UST, 14, 52, 5, 24, 'altinBlok').kutu(-30, UST, 11, 60, 2.5, 30, 'mermer').bitir();
+    kupa = yigin().kabart(HARITA.kupa, { y: '#ffcf33', Y: '#fff2a8', o: '#c98a12' }, -5.5, 0, -1, 2, 1).bitir();
+    toren = grup(y.bitir(), kursu, kaide, kupa);
+    dunya.add(toren);
+  }
+  const konfeti = (n = 60) => {
+    if (hareketsiz.matches) return;
+    for (const x of [-40, 0, 40]) kirinti(x, 70, 10, ['#ff6f91', '#ffd84a', '#62c7ff', '#7ed957', '#ffffff'], n / 3);
+  };
+  const kollar = (p, a) => { p.userData.solK.rotation.x = p.userData.sagK.rotation.x = a; };
+
+  // Kazananlar kürsüye üçüncüden birinciye doğru çıkar. siralama: oyuncu numaraları, birinciden sona
+  async function kursuyeCik(siralama) {
+    if (!calisiyor) return;
+    hepsiniBitir();
+    kursu.visible = true; kaide.visible = kupa.visible = false; torenSira = [];
+    const altta = siralama.slice(3);
+    piyonlar.forEach((p) => { p.scale.setScalar(1.1); p.rotation.set(0, 0, 0); p.userData.kafa.rotation.x = -0.08; poz(p, 0); });
+    altta.forEach((i, n) => piyonlar[i].position.set(altta.length === 3 ? (n - 1) * 24 : n ? -41 : 41, UST, 32)); // kürsünün önünü kapatmasınlar
+    siralama.slice(0, 3).forEach((i, n) => piyonlar[i].position.set(KURSU[n][0], UST, 14));
+    boya();
+    for (let n = Math.min(3, siralama.length) - 1; n >= 0; n--) {
+      const p = piyonlar[siralama[n]]; const [, boy] = KURSU[n];
+      await gecis(n ? 420 : 650, () => {}); // birinciden önce biraz merak
+      await gecis(420, (t) => {
+        p.position.y = UST + boy * Math.min(1, t * 1.6) + Math.sin(t * Math.PI) * 16;
+        p.position.z = 14 - 23 * t;
+        if (t === 1) kollar(p, n ? -0.4 : -2.9);
+      });
+    }
+    torenSira = [siralama[0]];
+    konfeti(90);
+  }
+  // Ödülü alanlar öne çıkar, ötekiler arkada alkışlar
+  async function odulVer(kimler) {
+    if (!calisiyor) return;
+    hepsiniBitir();
+    kursu.visible = false; kaide.visible = kupa.visible = true; torenSira = [];
+    const arka = piyonlar.map((_, i) => i).filter((i) => !kimler.includes(i));
+    // Arkadakiler sağa sola dizilir, öndekinin ardında kalmazlar
+    arka.forEach((i, n) => { const p = piyonlar[i]; p.scale.setScalar(0.88); p.position.set((n % 2 ? 1 : -1) * ((kimler.length > 1 ? 28 : 21) + Math.floor(n / 2) * 12.5), UST, -8); p.rotation.set(0, 0, 0); poz(p, 0); kollar(p, -1.1); });
+    const o = kimler.length > 2 ? 1 : 1.45; const ara = kimler.length > 2 ? 48 / kimler.length : 23;
+    kupa.position.set(0, UST + 6 + 29 * o, 25);
+    await gecis(520, (t) => {
+      kimler.forEach((i, n) => {
+        const p = piyonlar[i];
+        p.scale.setScalar(o); p.rotation.set(0, (1 - t) * 6.28, 0);
+        p.position.set((n - (kimler.length - 1) / 2) * ara, UST + 5 + Math.sin(t * Math.PI) * 20, 25);
+        kollar(p, -2.8 * t);
+      });
+      kupa.scale.setScalar(Math.max(0.01, t * 1.25));
+    });
+    torenSira = kimler;
+    konfeti();
+  }
+
   // ---- Kamera ----
   const POZ = {
     // aci: yukarıdan bakış; alan: görüntünün ekranda kaplayacağı yer [sol, sağ, alt, üst] (-1..1)
     oyun: { aci: 1.02, bakisAcisi: 15, alan: [-0.985, 0.985, -0.96, 0.98] },
     giris: { aci: 0.27, bakisAcisi: 34, noktalar: [[-57, 0, 104], [57, 0, 104], [-10, 58, -28], [10, 58, -28]], alan: [-0.95, 0.95, -0.86, 0.06] },
+    toren: { aci: 0.2, bakisAcisi: 28, noktalar: [[-44, 0, 40], [44, 0, 40], [-38, 74, -20], [38, 74, -20]], alan: [-0.96, 0.96, -0.62, 0.34] },
   };
   const v3 = (() => { const v = []; return (i) => (v[i] ||= new THREE.Vector3()); })();
   // Ekranda üstte altta boşluk kalıyorsa kamera biraz daha tepeden bakar, tahta büyür
@@ -520,6 +589,10 @@ const Sahne = (() => {
         p.userData.solK.rotation.x = Math.sin(s * 2 + p.userData.faz) * 0.12;
         p.position.y = f > 3 && f < 3.6 ? UST + Math.sin((f - 3) / 0.6 * Math.PI) * 5 : UST;
       });
+    } else if (kip === 'toren') {
+      torenSira.forEach((i, n) => { const p = piyonlar[i]; p.position.y = (kursu.visible ? UST + KURSU[0][1] : UST + 5) + Math.abs(Math.sin(s * 5 + n)) * 5; });
+      if (kaide.visible) piyonlar.forEach((p, i) => { if (!torenSira.includes(i) && torenSira.length) kollar(p, -1.1 - Math.abs(Math.sin(s * 9 + i)) * 0.5); });
+      kupa.rotation.y = Math.sin(s * 1.6) * 0.7;
     } else vagon.position.z = olcu.vagon + Math.sin(s * 0.4) * 5;
     piyonlar.forEach((p) => { p.userData.kafa.rotation.y = Math.sin(s * 0.8 + p.userData.faz * 2) * 0.25; });
 
@@ -536,7 +609,7 @@ const Sahne = (() => {
     if (kirintiAgi.instanceColor) kirintiAgi.instanceColor.needsUpdate = true;
 
     if (!surukleme) savrulma = Math.abs(savrulma) < 0.002 ? 0 : savrulma * (1 - Math.min(1, dt * 5));
-    const yon = (kip === 'giris' ? Math.sin(s * 0.18) * 0.16 : 0) + savrulma;
+    const yon = (kip !== 'oyun' ? Math.sin(s * 0.18) * 0.16 : 0) + savrulma;
     if (yon !== sonYon) { sonYon = yon; kamerayiKur(yon); }
     boya();
   }
@@ -591,6 +664,7 @@ const Sahne = (() => {
     gunes.shadow.normalBias = 0.6;
     dunya.add(gunes);
     vagonVeBulutlar();
+    torenKur();
 
     const cerceve = yigin();
     for (const [x, z, w, d] of [[-16, -16, 32, 2], [-16, 14, 32, 2], [-16, -14, 2, 28], [14, -14, 2, 28]]) cerceve.kutu(x, -0.5, z, w, 1.2, d, 'duz', '#fff04a');
@@ -600,7 +674,7 @@ const Sahne = (() => {
     ok.material = new THREE.MeshBasicMaterial({ color: '#fff04a' });
     ok.scale.setScalar(1.3);
     cekilen = kartKur(); cekilen.visible = false;
-    kirintiAgi = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), 80);
+    kirintiAgi = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), 160);
     kirintiAgi.count = 0; kirintiAgi.frustumCulled = false;
     dunya.add(isaret, ok, cekilen, kirintiAgi);
 
@@ -616,7 +690,7 @@ const Sahne = (() => {
     requestAnimationFrame(dongu);
   }
 
-  // Sahneyi bir kutunun içine taşır. kip: 'giris' ya da 'oyun'
+  // Sahneyi bir kutunun içine taşır. kip: 'giris', 'oyun' ya da 'toren'
   function goster(yeniKap, yeniKip, tahta, oyuncuSayisi) {
     if (!cizer) {
       try { kur(); } catch (e) { console.warn('3 boyutlu çizim açılamadı:', e); calisiyor = false; }
@@ -627,14 +701,18 @@ const Sahne = (() => {
     kap.prepend(tuval);
     gecisler.clear(); kirintilar = [];
     dunyaKur(tahta);
+    toren.visible = kip === 'toren';
+    ada.visible = tahtaGrubu.visible = vagon.visible = !toren.visible;
     piyonlar.forEach((p) => dunya.remove(p));
     piyonlar = Array.from({ length: oyuncuSayisi }, (_, i) => piyonKur(i));
     zarlariKoy(kip === 'giris' ? [6, 5] : [6]);
     cekilen.visible = false;
-    if (kip === 'giris') {
+    if (kip !== 'oyun') {
       isaret.visible = ok.visible = false;
-      piyonlar.forEach((p, i) => { p.position.set((i - 2.5) * 20, UST, 94 + (i % 2) * 6); p.rotation.y = (2.5 - i) * 0.1; aletVer(p, KAZMA_SIRASI[1 + (i % 4)]); });
       zarlar.forEach((z) => { z.visible = false; });
+    }
+    if (kip === 'giris') {
+      piyonlar.forEach((p, i) => { p.position.set((i - 2.5) * 20, UST, 94 + (i % 2) * 6); p.rotation.y = (2.5 - i) * 0.1; aletVer(p, KAZMA_SIRASI[1 + (i % 4)]); });
     }
     boyutla();
   }
@@ -660,7 +738,7 @@ const Sahne = (() => {
   }
 
   return {
-    goster, etiketle, yuru, kaz, kartCek, zarlariKoy, zarYuvarla,
+    goster, etiketle, kursuyeCik, odulVer, yuru, kaz, kartCek, zarlariKoy, zarYuvarla,
     yerlestir: (...a) => { if (calisiyor) { piyonlariYerlestir(...a); if (hareketsiz.matches) { const p = ok.userData.p; if (p) ok.position.set(p.position.x, p.position.y + 30 * p.scale.x + 3, p.position.z); boya(); } } },
     aletler: (seviyeler) => { if (calisiyor) seviyeler.forEach((s, i) => aletVer(piyonlar[i], KAZMA_SIRASI[s])); },
   };

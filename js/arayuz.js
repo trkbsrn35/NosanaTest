@@ -8,7 +8,7 @@
   const sakla = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* kayıt kapalıysa oyun yine çalışır */ } };
 
   let d;
-  let giriste = true;    // giriş sayfası açık mı?
+  let acikEkran = 'giris'; // açık olan ekran: 'giris', 'oyun' ya da 'toren'
   let hareketli = false; // piyon yürürken düğmeler kapalı
   const yerler = [];     // piyonların ekrandaki yeri (yürürken motordan geride kalır)
 
@@ -65,10 +65,7 @@
     const kartlar = ['zar', 'karar'].includes(d.asama) ? o.kartlar.filter(({ id }) => Motor.kartKullanilabilir(d, id)).map(({ id, tur }) =>
       dugme(`data-kart="${id}"`, Cizim.kare('sans'), `${kisaAd(id)} kartını kullan`, id === 'birikim' ? `+${tur}` : '')).join('') : '';
     if (d.asama === 'bitti') {
-      const satirlar = d.oyuncular.map((x, i) => [i, Motor.zenginlik(d, x)]).sort((a, b) => b[1] - a[1])
-        .map(([i, z]) => `<li>${Cizim.piyon(i)}<span>${esc(d.oyuncular[i].ad)}</span><b>${z} lira</b></li>`).join('');
-      $('#panel').innerHTML = `<h2>${d.kazanan === 'berabere' ? 'Berabere!' : `${esc(d.oyuncular[d.kazanan].ad)} kazandı!`}</h2>${olanlar}
-        <ol class="siralama">${satirlar}</ol><button class="ana" data-yeni>Yeni oyun</button>`;
+      $('#panel').innerHTML = `<h2>Oyun bitti</h2><button class="ana" data-toren>Sonuçları göster</button>`;
       return;
     }
     if (d.asama === 'zar' || d.asama === 'kartzar') {
@@ -119,6 +116,7 @@
     oyuncularCiz();
     panelCiz();
     $('#at').disabled = !zarBekliyor();
+    $('#bitir').hidden = d.asama === 'bitti';
     $('#gunluk').innerHTML = [...d.gunluk].reverse().map((g) =>
       `<li><b style="color:color-mix(in srgb, ${Cizim.OYUNCU[g.oyuncu][0]} 55%, #fff)">${esc(d.oyuncular[g.oyuncu].ad)}</b> ${esc(g.metin.replace(`${d.oyuncular[g.oyuncu].ad} `, ''))}</li>`).join('') || '<li>Oyun yeni başladı. İlk zarı atın.</li>';
     sakla(KAYIT, d);
@@ -157,9 +155,9 @@
       await Sahne.kaz(i, d.oyuncular[i].yer, kazi.kazdi);
       Ses.cal('maden', kazi.kazdi);
     } else if (!kart && d.ayar.madenler[Motor.kare(d)]) Ses.cal('tok'); // kazması yetmedi
-    if (d.asama === 'bitti') Ses.cal('kazandi');
     hareketli = false;
     ciz();
+    if (d.asama === 'bitti') torenAc();
   }
 
   document.addEventListener('click', (e) => {
@@ -184,7 +182,7 @@
       oldu = kart ? Motor.kartKullan(d, kart) : Motor.hedefSec(d, Number(hedef));
       ses = d.asama === 'hedef' ? 'tik' : kart === 'birikim' ? 'maden' : dolandirici ? (sonuncu() === 'kotu' ? 'polis' : 'dolandir') : sonuncu() === 'iyi' ? 'maden' : 'tok';
     } else if ('hedefyok' in b.dataset) { oldu = Motor.hedefVazgec(d); ses = 'tik'; }
-    else if (pes) { oldu = Motor.pesEt(d, Number(pes)); ses = d.asama === 'bitti' ? 'kazandi' : d.oyuncular[pes].pes ? 'pes' : 'tik'; }
+    else if (pes) { oldu = Motor.pesEt(d, Number(pes)); ses = d.oyuncular[pes].pes ? 'pes' : 'tik'; }
     else if ('kutu' in b.dataset) { oldu = Motor.kutuAl(d); ses = sonuncu() === 'iyi' ? 'odul' : 'tok'; }
     else if ('hepsi' in b.dataset) {
       const o = Motor.siradaki(d);
@@ -194,11 +192,64 @@
     else {
       if (b.id !== 'at') Ses.cal('tik');
       if ('yeni' in b.dataset) ayarlariAc();
+      if ('toren' in b.dataset) torenAc();
       return;
     }
     if (oldu) Ses.cal(ses);
     ciz();
+    if (pes && d.asama === 'bitti') torenAc();
   });
+
+  // ---- Oyun sonu: önce kazanan ve puanlar, sonra tek tek eğlence ödülleri, en sonda hepsinin listesi ----
+  const bekle = (ms) => new Promise((r) => { setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms); });
+  const adlar = (kimler) => kimler.map((i) => esc(d.oyuncular[i].ad)).join(', ').replace(/, ([^,]*)$/, ' ve $1');
+
+  function torenAc() {
+    ekran('toren');
+    Sahne.goster($('#torenSahne'), 'toren', d.ayar.tahta, d.oyuncular.length);
+    Sahne.aletler(d.oyuncular.map((o) => Motor.seviye(d, o)));
+    kazananiGoster(Motor.odulleriSec(d));
+  }
+
+  function torenEkrani(yazi, dugmeler) {
+    $('#torenYazi').innerHTML = yazi;
+    $('#torenDugme').innerHTML = dugmeler.map(([ad, renk]) => `<button class="${renk}">${ad}</button>`).join('');
+    [...$('#torenDugme').children].forEach((b, i) => { b.onclick = dugmeler[i][2]; });
+    $('#torenDugme button')?.focus({ preventScroll: true });
+  }
+  const SON_DUGMELER = [['Yeni oyun', 'ana', () => ayarlariAc()], ['Ana sayfa', 'sade', () => ekran('giris')]];
+
+  async function kazananiGoster(oduller) {
+    const l = Motor.siralama(d);
+    torenEkrani('<h2>Ve kazanan...</h2>', []);
+    Ses.cal('trampet');
+    await Promise.all([Sahne.kursuyeCik(l.map((x) => x.i)), bekle(1700)]);
+    if (acikEkran !== 'toren') return;
+    Ses.cal('kazandi');
+    const satirlar = l.map((x) => `<li>${Cizim.piyon(x.i)}<span>${x.sira}. ${esc(d.oyuncular[x.i].ad)}</span><b>${x.batti ? 'battı' : x.puan}</b></li>`).join('');
+    torenEkrani(`<h2>${d.kazanan === 'berabere' ? `Berabere: ${adlar(l.filter((x) => x.sira === 1).map((x) => x.i))}` : `${esc(d.oyuncular[d.kazanan].ad)} kazandı!`}</h2>
+      <ol class="siralama">${satirlar}</ol>`, oduller.length ? [['Ödül töreni', 'ana', () => odulGoster(oduller, 0)]] : SON_DUGMELER);
+  }
+
+  async function odulGoster(oduller, n) {
+    const o = oduller[n];
+    torenEkrani(`<p>Ödül ${n + 1} / ${oduller.length}</p><h2>${o.ad}</h2>`, []);
+    Ses.cal('kart');
+    await bekle(900);
+    if (acikEkran !== 'toren') return;
+    Ses.cal('alkis');
+    await Sahne.odulVer(o.kimler);
+    if (acikEkran !== 'toren') return;
+    torenEkrani(`<p>Ödül ${n + 1} / ${oduller.length}</p><h2>${o.ad}</h2><p class="odullu">${o.kimler.map((i) => Cizim.piyon(i)).join('')}<b>${adlar(o.kimler)}</b></p><p>${o.metin}</p>`,
+      [n + 1 < oduller.length ? ['Sıradaki ödül', 'ana', () => odulGoster(oduller, n + 1)] : ['Bütün sonuçlar', 'ana', () => torenSonu(oduller)]]);
+  }
+
+  function torenSonu(oduller) {
+    Ses.cal('odul');
+    Sahne.kursuyeCik(Motor.siralama(d).map((x) => x.i));
+    torenEkrani(`<h2>${d.kazanan === 'berabere' ? 'Berabere!' : `${esc(d.oyuncular[d.kazanan].ad)} kazandı!`}</h2>
+      <ul class="siralama kucuk">${oduller.map((o) => `<li>${o.kimler.map((i) => Cizim.piyon(i)).join('')}<span>${o.ad}</span></li>`).join('')}</ul><p>Ödüller sadece eğlence için, puanı değiştirmez.</p>`, SON_DUGMELER);
+  }
 
   function sesDugmeleri() {
     document.querySelectorAll('[data-ses]').forEach((b) => {
@@ -214,7 +265,7 @@
   const SAYILAR = [
     ['Madenlerin satış değeri', Object.keys(AYARLAR.madenler).map((m) => [`madenler.${m}.deger`, AYARLAR.madenler[m].ad])],
     ['Mağaza fiyatları', [...Object.keys(AYARLAR.kazmalar).map((k) => [`kazmalar.${k}.fiyat`, AYARLAR.kazmalar[k].ad]), ['kutuFiyati', 'Şans kutusu']]],
-    ['Genel', [['baslangicParasi', 'Başlangıç parası'], ['zarSayisi', 'Zar sayısı'], ['baslangictanGecme', "Başlangıç'tan geçme ödülü"], ['turMasrafi', "Başlangıç'tan geçme masrafı"]]],
+    ['Genel', [['baslangicParasi', 'Başlangıç parası'], ['zarSayisi', 'Zar sayısı'], ['finalMadenKati', 'Sonda madenler kaç kat'], ['baslangictanGecme', "Başlangıç'tan geçme ödülü"], ['turMasrafi', "Başlangıç'tan geçme masrafı"]]],
   ];
   const al = (n, yol) => yol.split('.').reduce((x, k) => x[k], n);
   const koy = (n, yol, v) => { const p = yol.split('.'); const son = p.pop(); p.reduce((x, k) => x[k], n)[son] = v; };
@@ -229,7 +280,7 @@
     $('#alanlar').innerHTML = `<fieldset id="kisi"><legend>Kaç kişi oynuyorsunuz?</legend>${[2, 3, 4, 5, 6].map((n) =>
       `<label for="kisi-${n}"><input type="radio" name="kisi" id="kisi-${n}" value="${n}" ${n === sayi ? 'checked' : ''}><span>${n}</span></label>`).join('')}</fieldset>
       <fieldset id="isimler"><legend>Madencilere isim verin</legend>${ILK.map((renk, i) =>
-        `<label for="ad-${i}" ${i < sayi ? '' : 'hidden'}>${Cizim.piyon(i)}<input id="ad-${i}" type="text" maxlength="14" autocomplete="off" aria-label="${i + 1}. madencinin adı" placeholder="${renk}" value="${isimler?.[i] && isimler[i] !== renk ? esc(isimler[i]) : ''}"></label>`).join('')}</fieldset>
+        `<label for="ad-${i}" ${i < sayi ? '' : 'hidden'}>${Cizim.piyon(i)}<input id="ad-${i}" type="text" maxlength="14" autocomplete="off" aria-label="${i + 1}. madencinin adı" placeholder="İsim yaz (${renk})" value="${isimler?.[i] && isimler[i] !== renk ? esc(isimler[i]) : ''}"></label>`).join('')}</fieldset>
       <details><summary>Fiyatlar ve diğer ayarlar</summary>${SAYILAR.map(([baslik, liste]) => `<fieldset><legend>${baslik}</legend>${liste.map(([yol, etiket]) =>
         alan(kimlik(yol), etiket, `type="number" inputmode="numeric" required step="1" ${yol === 'zarSayisi' ? 'min="1" max="2"' : 'min="0" max="9999"'} value="${esc(degerler[yol] ?? al(AYARLAR, yol))}"`)).join('')}</fieldset>`).join('')}
         <button type="button" id="varsayilan" class="sade">İlk değerlere dön</button></details>`;
@@ -257,20 +308,20 @@
 
   function baslat({ isimler, sayi = 2, degerler = {} }) {
     d = Motor.yeniOyun(tumIsimler(isimler).slice(0, sayi), ayarKur((yol) => degerler[yol]));
-    ekran(false);
+    ekran('oyun');
   }
 
-  // Giriş sayfası ile oyun arasında geçiş
-  function ekran(giris) {
-    giriste = giris;
-    $('#giris').hidden = !giris;
-    $('#oyun').hidden = giris;
-    if (giris) {
+  // Ekranlar arasında geçiş: 'giris', 'oyun', 'toren'
+  function ekran(ad) {
+    acikEkran = ad;
+    for (const e of ['giris', 'oyun', 'toren']) $(`#${e}`).hidden = e !== ad;
+    if (ad === 'giris') {
       $('#devam').hidden = !yarimOyun();
       $('#basla').className = yarimOyun() ? 'sade' : 'ana';
       $('#basla').textContent = yarimOyun() ? 'Yeni oyun' : 'Oyuna başla';
       Sahne.goster($('#sahne'), 'giris', AYARLAR.tahta, 6);
-    } else hepsiniCiz();
+    }
+    if (ad === 'oyun') hepsiniCiz();
     scrollTo(0, 0);
   }
 
@@ -285,9 +336,12 @@
   document.documentElement.style.setProperty('--tas', `url(${Cizim.dokuUrl('tas')})`);
   $('#at').onclick = zarAt;
   $('#basla').onclick = ayarlariAc;
-  $('#devam').onclick = () => ekran(false);
-  $('#anasayfa').onclick = () => { if (!hareketli) ekran(true); };
+  $('#devam').onclick = () => ekran('oyun');
+  $('#anasayfa').onclick = () => { if (!hareketli) ekran('giris'); };
   $('#anasayfa').innerHTML = Cizim.simge('ev');
+  $('#bitir').onclick = () => { if (!hareketli) { $('#kat').textContent = d.ayar.finalMadenKati; $('#bitirSor').showModal(); } };
+  $('#bitirHayir').onclick = () => $('#bitirSor').close();
+  $('#bitirEvet').onclick = () => { $('#bitirSor').close(); Motor.oyunuBitir(d); ciz(); torenAc(); };
   $('#bilgiKapat').onclick = () => $('#bilgi').close();
   $('#vazgec').onclick = () => $('#ayarlar').close();
   $('#alanlar').onclick = (e) => { if (e.target.id === 'varsayilan') { formCiz({ ...formOku(), degerler: {} }); $('#alanlar details').open = true; } };
@@ -308,9 +362,10 @@
   const ac = (sicakKayit) => {
     d = [sicakKayit?.d, oku(KAYIT)].find(uygun);
     if (d) d.ayar = ayarKur((yol) => al(d.ayar, yol)); // yarım kalan oyun yeni kurallarla ve kendi fiyatlarıyla sürsün
-    ekran(!(d && sicakKayit?.giriste === false)); // oyun sırasında sayfa yenilendiyse doğrudan oyuna dön
+    d?.oyuncular.forEach((o) => { o.sayac = { ...Motor.bosSayac(), ...o.sayac }; });
+    ekran(d && ['oyun', 'toren'].includes(sicakKayit?.acikEkran) ? 'oyun' : 'giris'); // oyun sırasında sayfa yenilendiyse doğrudan oyuna dön
   };
   const sicak = window.claude?.hot;
-  sicak?.snapshot(() => ({ d, giriste }));
+  sicak?.snapshot(() => ({ d, acikEkran }));
   if (sicak?.ready) sicak.ready(ac); else ac(sicak?.data);
 }

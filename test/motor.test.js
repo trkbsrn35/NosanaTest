@@ -294,3 +294,30 @@ test('2-6 kişilik rastgele oyunlar hiç takılmaz ve eksiye düşmez', () => {
     }
   }
 });
+
+// ---- Oyun sonu ----
+test('oyunu bitirince elde kalan madenler 2 kat sayılır', () => {
+  const d = yeni();
+  d.oyuncular[0].para = 190;
+  d.oyuncular[1].para = 0; d.oyuncular[1].madenler.bakir = 1;
+  assert.ok(M.oyunuBitir(d));
+  assert.deepEqual([d.asama, d.kazanan], ['bitti', 1]);
+  assert.deepEqual(M.siralama(d).map((x) => [x.i, x.puan, x.sira]), [[1, 200, 1], [0, 190, 2]]);
+  assert.equal(M.oyunuBitir(d), false);
+  const e = yeni();
+  M.oyunuBitir(e);
+  assert.equal(e.kazanan, 'berabere');
+});
+
+test('tören ödülleri sayaçlara göre verilir ve puanı değiştirmez', () => {
+  const d = kalabalik(3);
+  assert.deepEqual(M.odulleriSec(d), [], 'hiçbir şey olmadıysa ödül yok');
+  gel(d, 'komur'); M.sirayiBitir(d);
+  gel(d, 'altin');
+  const once = M.siralama(d);
+  const odul = Object.fromEntries(M.odulleriSec(d, 99).map((o) => [o.ad, o]));
+  assert.deepEqual([odul['Kazma Canavarı'].kimler, odul['Kazma Canavarı'].metin], [[0], '1 maden kazdı']);
+  assert.deepEqual(odul['Taşa Toslayan'].kimler, [1]);
+  assert.deepEqual(M.siralama(d), once);
+  for (const { say } of AYAR.oduller) assert.ok(say in M.bosSayac(), say);
+});

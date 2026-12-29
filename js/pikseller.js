@@ -70,6 +70,10 @@ const Cizim = (() => {
     sessiz: ['.....w......', '....ww......', '...www......', 'wwwwww.r...r', 'wwwwww..r.r.', 'wwwwww...r..', 'wwwwww..r.r.', 'wwwwww.r...r', '...www......', '....ww......', '.....w......', '............'],
     ev: ['.....rr.....', '....rrrr....', '...rrrrrr...', '..rrrrrrrr..', '.rrrrrrrrrr.', 'rrrrrrrrrrrr', '.wwwwwwwwww.', '.ww..wwwwww.', '.ww..ww..ww.', '.wwwwww..ww.', '.wwwwww..ww.', '.wwwwww..ww.'],
     bayrak: ['.k..........', '.kwwww...ww.', '.kwwwwwwwww.', '.kwwwwwwwww.', '.kwwwwwwwww.', '.kwwwwwwwww.', '.kww..wwwww.', '.k......www.', '.k..........', '.k..........', '.k..........', '.k..........'],
+    kupa: ['.yyyyyyyyy.', 'yyYyyyyyoyy', 'y.Yyyyyyo.y', 'y.Yyyyyyo.y', '.yYyyyyyoy.', '...yyyyo...', '....yyo....', '.....y.....', '.....y.....', '...ooooo...', '...ooooo...'],
+    1: ['.w.', 'ww.', '.w.', '.w.', 'www'],
+    2: ['ww.', '..w', '.w.', 'w..', 'www'],
+    3: ['ww.', '..w', '.w.', '..w', 'ww.'],
     ok: ['yyyyyyy', '.yyyyy.', '..yyy..', '...y...'],
   };
 

@@ -75,6 +75,8 @@ const Ses = (() => {
     polis: (c, o, t) => { for (let i = 0; i < 4; i++) ton(c, o, { f: i % 2 ? 880 : 640, f2: i % 2 ? 640 : 880, t: t + i * 0.2, sure: 0.21, ses: 0.12 }); },
     sira: (c, o, t) => ezgi(c, o, t, [69, 74], 0.09, { tur: 'triangle', ses: 0.24 }),
     pes: (c, o, t) => ton(c, o, { f: 420, f2: 130, t, sure: 0.4, ses: 0.24 }),
+    trampet: (c, o, t) => { for (let i = 0; i < 34; i++) hisirti(c, o, { f: 900 + (i % 2) * 250, q: 1.5, t: t + i * 0.05, sure: 0.045, ses: 0.1 + i * 0.008 }); },
+    alkis: (c, o, t) => { for (let i = 0; i < 46; i++) hisirti(c, o, { f: 1300 + Math.random() * 1500, q: 1.2, t: t + 0.1 + Math.random() * 1.5, sure: 0.035, ses: 0.16 }); ezgi(c, o, t, [67, 72, 76, 79], 0.09); },
     kazandi: (c, o, t) => {
       [[67, 0], [67, 0.13], [67, 0.26], [72, 0.39], [76, 0.65], [74, 0.91], [76, 1.04], [79, 1.17]].forEach(([n, a], i) => { const sure = i === 7 ? 0.9 : 0.22; ton(c, o, { f: nota(n), t: t + a, sure, ses: 0.14 }); ton(c, o, { f: nota(n - 12), tur: 'triangle', t: t + a, sure, ses: 0.24 }); });
     },

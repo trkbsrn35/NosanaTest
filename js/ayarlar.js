@@ -9,6 +9,7 @@ const AYARLAR = {
   zarSayisi: 1,
   kutuFiyati: 50,       // mağazadaki şans kutusu
   kazmaDegerOrani: 0.5, // kazmalar satılmaz; oyun sonunda zenginliğe fiyatının yarısı sayılır
+  finalMadenKati: 2,    // oyun bitince elde kalan madenler kaç kat değerli sayılsın
   borcSatisOrani: 0.5,  // borç yüzünden zorla satılan madenler yarı fiyatına gider
 
   // seviye: bu madeni kazmak için gereken kazma seviyesi (0 = kazmasız)
@@ -60,6 +61,24 @@ const AYARLAR = {
     { id: 'cezali', tur: 'ceza', metin: '1 tur cezalısın.', etki: { beklet: 1 } },
     { id: 'dusur', tur: 'ceza', metin: 'Kazma seviyeni düşür.', etki: { kazmaDusur: true } },
     { id: 'tekCift', tur: 'soru', metin: 'Zarı at. Tek: birine bakır ver. Çift: birinden bakır al.', tek: { bakirVer: true }, cift: { bakirAl: true } },
+  ],
+
+  // Oyun sonundaki tören. Yalnızca eğlence: puanı değiştirmez.
+  // say: motorun tuttuğu sayaç (motor.js, bosSayac); {n} yerine o sayı yazılır
+  oduller: [
+    { say: 'kazilan', ad: 'Kazma Canavarı', metin: '{n} maden kazdı' },
+    { say: 'ceza', ad: 'Şanssız Madenci', metin: '{n} ceza kartı çekti' },
+    { say: 'odul', ad: 'Şans Yıldızı', metin: '{n} ödül kartı çekti' },
+    { say: 'alti', ad: 'Altıların Efendisi', metin: '{n} kez 6 attı' },
+    { say: 'bir', ad: 'Kaplumbağa', metin: '{n} kez 1 attı' },
+    { say: 'kazamadi', ad: 'Taşa Toslayan', metin: '{n} kez kazması yetmedi' },
+    { say: 'alinan', ad: 'Eli Uzun', metin: 'Başkalarından {n} maden aldı' },
+    { say: 'verilen', ad: 'Eli Açık', metin: 'Başkalarına {n} maden kaptırdı' },
+    { say: 'satis', ad: 'Kuyumcunun Gözdesi', metin: '{n} liralık maden sattı' },
+    { say: 'harcama', ad: 'Alışveriş Ustası', metin: 'Mağazada {n} lira harcadı' },
+    { say: 'beklenen', ad: 'Uykucu', metin: '{n} tur bekledi' },
+    { say: 'bos', ad: 'Turist', metin: '{n} kez boş alanda gezdi' },
+    { say: 'adim', ad: 'Maratoncu', metin: '{n} kare yürüdü' },
   ],
 
   // Kutudan bunlardan biri eşit olasılıkla çıkar (null = boş kutu)

@@ -32,4 +32,9 @@ Yeni kart eklemek için `js/ayarlar.js` içindeki `kartlar` listesine bir satır
 - Maden verme cezalarında oyuncu en ucuz madenini verir.
 - Para ödeten ceza kartı şimdilik yok; bu yüzden oyun batarak değil, herkes pes edince bitiyor.
 - Şans kutusunun içi, demir kazma, başlangıç parası (200) ve tek zar varsayım.
-- Kazmalar satılmaz (borç için de). Oyun sonunda zenginlik hesaplanırken fiyatlarının yarısı sayılır.
+- Kazmalar satılmaz (borç için de). Oyun sonunda puan hesaplanırken fiyatlarının yarısı sayılır.
+
+## Oyunun sonu
+
+"Oyunu bitir" düğmesine basılınca (ya da herkes pes edince) para + madenler (2 kat) + kazmaların yarısı toplanır.
+Ardından ödül töreni yapılır; ödüller `js/ayarlar.js` içindeki `oduller` listesindedir ve puanı etkilemez.

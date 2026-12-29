@@ -22,11 +22,18 @@
   </div>
 </section>
 
+<section id="toren" hidden>
+  <div id="torenSahne"></div>
+  <div id="torenYazi" aria-live="polite"></div>
+  <div class="dugmeler" id="torenDugme"></div>
+</section>
+
 <div id="oyun" hidden>
 <header>
   <h2>Salla Kaz</h2>
   <div>
     <button class="sesdugme" data-ses></button>
+    <button id="bitir">Oyunu bitir</button>
     <button class="sesdugme" id="yardim" aria-label="Nasıl oynanır?" title="Nasıl oynanır?">?</button>
     <button class="sesdugme" id="anasayfa" aria-label="Ana sayfa" title="Ana sayfa"></button>
   </div>
@@ -58,6 +65,15 @@
   </form>
 </dialog>
 
+<dialog id="bitirSor" aria-labelledby="bitirBaslik">
+  <h2 id="bitirBaslik">Oyun bitsin mi?</h2>
+  <p>En zengin madenci kazanacak. Elde kalan madenler <span id="kat">2</span> kat değerli sayılacak.</p>
+  <div class="dugmeler">
+    <button id="bitirEvet" class="ana">Oyunu bitir</button>
+    <button id="bitirHayir" class="sade">Oynamaya devam et</button>
+  </div>
+</dialog>
+
 <dialog id="bilgi" aria-labelledby="bilgiBaslik">
   <h2 id="bilgiBaslik">Nasıl oynanır?</h2>
   <ul class="kurallar">
@@ -65,7 +81,8 @@
     <li>Madenlerini kuyumcuda sat. Kazmalar satılmaz.</li>
     <li>Mağazaya her gelişinde kazmanı bir seviye yükseltebilirsin.</li>
     <li>Soru işaretinde şans kartı çekersin.</li>
-    <li>Pes etmek için bayrağa bas. Herkes pes edince en zengin olan kazanır.</li>
+    <li>"Oyunu bitir"e basınca ya da herkes bayrağa basıp pes edince oyun biter, en zengin olan kazanır.</li>
+    <li>Sonda elinde kalan madenler 2 kat değerli sayılır.</li>
   </ul>
   <h2>Madenler ve kazmalar</h2>
   <ol id="merdiven"></ol>
