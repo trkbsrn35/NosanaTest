@@ -83,6 +83,41 @@ const Ses = (() => {
   };
 
   const yolKur = (c) => { const [g, s] = [c.createGain(), c.createDynamicsCompressor()]; g.gain.value = 1.6; g.connect(s).connect(c.destination); return g; };
+  // Müzik dosyaları önceden indirilip hazır bekletilir, böylece tam anında çalar
+  const parcalar = {};
+  let calan = null;
+  const hazirla = (dosya) => (parcalar[dosya] ||= fetch(dosya).then((y) => { if (!y.ok) throw y.status; return y.arrayBuffer(); })
+    .then((v) => baglam.decodeAudioData(v)).catch(() => { delete parcalar[dosya]; return null; }));
+  function sus(sure = 0.4) {
+    if (!calan) return;
+    const { kaynak, kisma, bitti } = calan;
+    calan = null;
+    if (!kaynak) { bitti?.(); return; }
+    if (kisma) { kisma.gain.setTargetAtTime(0, baglam.currentTime, sure / 3); kaynak.stop(baglam.currentTime + sure); } else kaynak.pause();
+    bitti?.();
+  }
+  // Çalmaya başlayınca, kaçıncı saniyede olduğunu söyleyen bir saat döndürür
+  async function parcaCal(dosya, bitti) {
+    sus();
+    if (!acik) return null;
+    const bu = calan = { bitti }; // yüklenirken vazgeçilirse çalmasın
+    const ses = baglam && await hazirla(dosya);
+    if (calan !== bu || !acik) return null;
+    const sonu = () => { if (calan === bu) { calan = null; bitti?.(); } };
+    if (!ses) { // dosya doğrudan bilgisayardan açıldıysa fetch çalışmaz, düz oynatıcı kullan
+      const o = new Audio(dosya);
+      bu.kaynak = o; o.onended = sonu;
+      try { await o.play(); } catch { sonu(); return null; }
+      return () => o.currentTime;
+    }
+    bu.kaynak = baglam.createBufferSource(); bu.kisma = baglam.createGain();
+    bu.kaynak.buffer = ses; bu.kaynak.onended = sonu; bu.kisma.gain.value = 0.5;
+    bu.kaynak.connect(bu.kisma).connect(cikis);
+    const t0 = baglam.currentTime;
+    bu.kaynak.start();
+    return () => baglam.currentTime - t0;
+  }
+
   // Tarayıcılar sese ancak ilk dokunuştan sonra izin verir
   function uyandir() {
     const Baglam = window.AudioContext || window.webkitAudioContext;
@@ -95,13 +130,14 @@ const Ses = (() => {
   for (const olay of ['pointerdown', 'pointerup', 'keydown']) addEventListener(olay, uyandir, { capture: true, passive: true });
 
   return {
-    EFEKT, yolKur,
+    EFEKT, yolKur, sus, parcaCal,
+    hazirla: (dosya) => { if (baglam) hazirla(dosya); },
     cal(ad, x) { if (acik && baglam && !document.hidden) EFEKT[ad](baglam, cikis, baglam.currentTime + 0.01, x); },
     get acik() { return acik; },
     degistir() {
       acik = !acik;
       try { localStorage.setItem(ANAHTAR, acik ? 'acik' : 'kapali'); } catch { /* kayıt kapalı olabilir */ }
-      if (acik) { uyandir(); this.cal('sira'); }
+      if (acik) { uyandir(); this.cal('sira'); } else sus(0.05);
     },
   };
 })();

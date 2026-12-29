@@ -96,7 +96,14 @@ fieldset { border: 0; margin: 0; padding: 0; display: grid; grid-template-column
 label { display: grid; gap: 4px; line-height: 1; }
 #kisi { grid-template-columns: repeat(5, minmax(0, 1fr)); } #kisi input { position: absolute; opacity: 0; width: 1px; min-height: 0; } #kisi label { position: relative; }
 #kisi span { display: grid; place-items: center; min-height: 54px; background: #6a655f; font-size: 32px; cursor: pointer; } #kisi input:checked + span { background: var(--yesil); } #kisi input:focus-visible + span { outline: 3px solid var(--sari); outline-offset: 2px; }
-#isimler label { display: flex; align-items: center; gap: 10px; } #isimler .px { width: 44px; flex: none; }
+#isimler { grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
+.isimsatir { display: flex; align-items: center; gap: 10px; text-align: left; padding: 5px 12px 5px 8px; background: #17110d; } .isimsatir span { flex: 1; overflow-wrap: anywhere; } .isimsatir .bos { color: var(--sari); } .isimsatir .px { width: 38px; flex: none; } .isimsatir .px:last-child { width: 20px; }
+#isimSor { width: min(480px, calc(100vw - 16px)); padding: 14px; }
+.isimust { display: flex; align-items: center; gap: 12px; } .isimust .px { width: 56px; } #isimKutu { font-size: 32px; flex: 1; }
+#tuslar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; margin-top: 12px; touch-action: manipulation; } #tuslar button { padding: 0; min-height: 44px; font-size: 26px; } #tuslar .genis { grid-column: span 4; font-size: 22px; }
+.ad { display: inline-flex; align-items: center; gap: 6px; padding: 1px 0; min-height: 0; font-size: inherit; line-height: .9; text-align: left; border: 0; background: none; box-shadow: none; overflow-wrap: anywhere; } .ad .px { width: 12px !important; opacity: .7; }
+@media (pointer: coarse) { .ad { min-height: 32px; } }
+@media (max-height: 480px) { #isimSor { width: min(700px, calc(100vw - 16px)); padding: 8px 12px; } .isimust .px { width: 38px; } #isimKutu { font-size: 24px; min-height: 40px; } #tuslar { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; margin-top: 6px; } #tuslar button { min-height: 44px; } #tuslar .genis { grid-column: span 2; } #isimSor .dugmeler { margin-top: 6px; } }
 summary { cursor: pointer; min-height: 46px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 4px; } details fieldset { margin-bottom: 18px; }
 input { font: inherit; min-height: 46px; width: 100%; padding: 6px 12px; border-radius: 0; border: 3px solid #15110f; background: #17110d; color: #fff; }
 .dugmeler { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }

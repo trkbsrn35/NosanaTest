@@ -459,8 +459,9 @@ const Sahne = (() => {
   const kollar = (p, a) => { p.userData.solK.rotation.x = p.userData.sagK.rotation.x = a; };
 
   // Kazananlar kürsüye üçüncüden birinciye doğru çıkar. siralama: oyuncu numaraları, birinciden sona
-  async function kursuyeCik(siralama) {
-    if (!calisiyor) return;
+  // birinciCikarken: birinci tırmanmaya başladığı anda çağrılır (nakarat o an başlar)
+  async function kursuyeCik(siralama, birinciCikarken = () => {}) {
+    if (!calisiyor) { birinciCikarken(); return; }
     hepsiniBitir();
     kursu.visible = true; kaide.visible = kupa.visible = false; torenSira = [];
     const altta = siralama.slice(3);
@@ -471,6 +472,7 @@ const Sahne = (() => {
     for (let n = Math.min(3, siralama.length) - 1; n >= 0; n--) {
       const p = piyonlar[siralama[n]]; const [, boy] = KURSU[n];
       await gecis(n ? 420 : 650, () => {}); // birinciden önce biraz merak
+      if (!n) birinciCikarken();
       await gecis(420, (t) => {
         p.position.y = UST + boy * Math.min(1, t * 1.6) + Math.sin(t * Math.PI) * 16;
         p.position.z = 14 - 23 * t;
@@ -599,7 +601,13 @@ const Sahne = (() => {
         p.position.y = f > 3 && f < 3.6 ? UST + Math.sin((f - 3) / 0.6 * Math.PI) * 5 : UST;
       });
     } else if (kip === 'toren') {
-      torenSira.forEach((i, n) => { const p = piyonlar[i]; p.position.y = (kursu.visible ? UST + KURSU[0][1] : UST + 5) + Math.abs(Math.sin(s * 5 + n)) * 5; });
+      const v = dansSaati?.(); // nakarat çalarken herkes vuruşa uyar
+      torenSira.forEach((i, n) => { const p = piyonlar[i]; p.position.y = (kursu.visible ? UST + KURSU[0][1] : UST + 5) + Math.abs(Math.sin(v === undefined ? s * 5 + n : v * Math.PI)) * 5; });
+      piyonlar.forEach((p, i) => {
+        const dans = v !== undefined && kursu.visible && torenSira.length;
+        p.rotation.z = dans ? Math.sin(v * Math.PI) * 0.12 : 0;
+        if (dans && !torenSira.includes(i)) kollar(p, -1.4 - Math.abs(Math.sin(v * Math.PI)));
+      });
       if (kaide.visible) piyonlar.forEach((p, i) => { if (!torenSira.includes(i) && torenSira.length) kollar(p, -1.1 - Math.abs(Math.sin(s * 9 + i)) * 0.5); });
       kupa.rotation.y = Math.sin(s * 1.6) * 0.7;
     } else vagon.position.z = olcu.vagon + Math.sin(s * 0.4) * 5;

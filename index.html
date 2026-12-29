@@ -66,6 +66,17 @@
   </form>
 </dialog>
 
+<dialog id="isimSor" aria-label="Madenciye isim ver">
+  <form id="isimForm" method="dialog">
+    <div class="isimust"><div id="isimYuz"></div><input id="isimKutu" type="text" inputmode="none" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Madencinin adı"></div>
+    <div id="tuslar"></div>
+    <div class="dugmeler">
+      <button type="submit" class="ana">Tamam</button>
+      <button type="button" id="isimSirada" class="sade">Sıradaki madenci</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="bitirSor" aria-labelledby="bitirBaslik">
   <h2 id="bitirBaslik">Oyun bitsin mi?</h2>
   <p>En zengin madenci kazanacak. Elde kalan madenler <span id="kat">2</span> kat değerli sayılacak.</p>
@@ -83,6 +94,7 @@
     <li>Mağazaya her gelişinde kazmanı bir seviye yükseltebilirsin.</li>
     <li>Soru işaretinde şans kartı çekersin.</li>
     <li>"Oyunu bitir"e basınca ya da herkes bayrağa basıp pes edince oyun biter, en zengin olan kazanır.</li>
+    <li>İsmini değiştirmek için oyuncu listesinde adına bas.</li>
     <li>Sonda elinde kalan madenler 2 kat değerli sayılır.</li>
   </ul>
   <h2>Madenler ve kazmalar</h2>

@@ -15,6 +15,7 @@ internetten yüklendiği için bağlantı gerekir.
 | `js/sahne.js` | three.js ile 3 boyutlu dünya: ada, tahta, madenciler, zar ve hareketler |
 | `js/sesler.js` | Ses efektleri. Dosya yok, hepsi notalardan üretilir; `EFEKT` listesine satır ekleyerek yeni ses yapabilirsin. |
 | `muzik/salla-kaz.mp3` | Oğuzhan'ın yazdığı şarkı, giriş sayfasındaki Bonus düğmesiyle çalar |
+| `muzik/nakarat.mp3` | Aynı şarkının son nakaratı, kazanan kürsüye çıkarken çalar |
 | `js/arayuz.js`, `stil.css` | Menüler, düğmeler ve oyunun akışı |
 | `test/motor.test.js` | Kuralların testleri: `node --test` |
 | `araclar/simulasyon.js` | Binlerce oyun oynatıp ekonomiyi ölçer: `node araclar/simulasyon.js` |
