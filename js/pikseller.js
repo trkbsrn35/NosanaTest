@@ -112,7 +112,7 @@ const Cizim = (() => {
 
   // ---- Doku tablosu (atlas): 16x16'lık karelerden oluşan tek resim ----
   // Her karenin çevresinde 2 piksellik pay var; uzaktan bakınca komşu doku sızmasın diye
-  const EN = 8;
+  const EN = 12;
   const HUCRE = 20;
   const atlas = document.createElement('canvas');
   atlas.width = atlas.height = EN * HUCRE;
@@ -186,10 +186,12 @@ const Cizim = (() => {
 
   const NOKTA = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   for (let n = 1; n <= 6; n++) {
-    doku(`zar${n}`, (p) => {
-      p(0, 0, '#cfc4ad', 16, 16); p(0, 0, '#f7f1e3', 15, 15); p(0, 0, '#ffffff', 15, 1); p(0, 0, '#ffffff', 1, 15); p(0, 14, '#cfc4ad', 15, 1); p(14, 0, '#cfc4ad', 1, 15);
-      NOKTA[n].forEach((k) => p(2 + (k % 3) * 4, 2 + Math.floor(k / 3) * 4, n === 1 ? '#c8322b' : '#2b2730', 3, 3));
-    });
+    // Her oyuncunun kendi renginde zarı var: zar3-0 = mavi oyuncunun zarında 3
+    OYUNCU.forEach(([ana, koyu], i) => doku(`zar${n}-${i}`, (p) => {
+      const nokta = i === 5 ? '#3a2f06' : '#ffffff'; // sarının üstünde beyaz nokta okunmaz
+      p(0, 0, koyu, 16, 16); p(0, 0, ana, 15, 15); p(0, 0, '#ffffff66', 15, 1); p(0, 0, '#ffffff66', 1, 15); p(0, 14, koyu, 15, 1); p(14, 0, koyu, 1, 15);
+      NOKTA[n].forEach((k) => p(2 + (k % 3) * 4, 2 + Math.floor(k / 3) * 4, nokta, 3, 3));
+    }));
   }
   OYUNCU.forEach(([ana, koyu], i) => {
     const { renk, harita } = YUZ[i];
@@ -224,7 +226,7 @@ const Cizim = (() => {
   const kare = (t) => img(dokuUrl({ sans: 'kart', kutu: 'sandik' }[t]));
   const simge = (ad) => img(kaydet(`simge-${ad}`, 12, 12, (p) => haritala(p, HARITA[ad], { w: '#ffffff', r: '#ff6b5e', k: '#c79a62' })));
   const ses = (acik) => img(kaydet(`ses-${acik}`, 12, 12, (p) => haritala(p, HARITA[acik ? 'hoparlor' : 'sessiz'], { w: '#ffffff', r: '#ff6b5e' })));
-  const zar = (n) => img(dokuUrl(`zar${n}`, 15, 15), `Zar: ${n}`);
+  const zar = (n, oyuncu = 0) => img(dokuUrl(`zar${n}-${oyuncu}`, 15, 15), `Zar: ${n}`);
   const piyon = (i) => img(kaydet(`piyon${i}`, 14, 14, (p) => {
     const [ana, koyu] = OYUNCU[i];
     haritala(p, YUZ[i].harita.slice(2), YUZ[i].renk, 2, 6);

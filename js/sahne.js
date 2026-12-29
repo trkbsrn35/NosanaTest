@@ -12,13 +12,13 @@ const Sahne = (() => {
   // Yatay: aynı tahta çeyrek tur dönmüş, 7 sütun, 5 satır; Başlangıç sağ altta (geniş ekran).
   const DIK = {
     sutun: [40, 32, 48, 32, 40], satir: [36, 32, 32, 32, 32, 32, 36],
-    ada: [208, 248], dagZ: 0, ray: 78, vagon: 22, deste: [-36, 49], zar: [36, 42], dugme: [0, 0, 62],
+    ada: [208, 248], dagZ: 0, ray: 78, vagon: 22, deste: [-36, 49], zar: [36, 31], dugme: [0, 0, 62],
     agac: [[-46, 16, 12], [46, 12, 15]], cicek: [[-30, 14], [34, 26], [-50, 70], [26, 74], [50, 72], [-24, 74]],
     noktalar: [[-101, 0, -120], [101, 0, -120], [-101, 0, 122], [101, 0, 122], [-80, 28, -104], [80, 28, -104]],
   };
   const YATAY = {
     sutun: [48, 32, 32, 32, 32, 32, 48], satir: [36, 32, 36, 32, 36],
-    ada: [272, 188], dagZ: 14, ray: 50, vagon: 32, deste: [-56, 26], zar: [48, 14], dugme: [48, 0, 41],
+    ada: [272, 188], dagZ: 14, ray: 50, vagon: 32, deste: [-56, 26], zar: [67, 8], dugme: [48, 0, 41],
     agac: [[-68, -32, 14], [66, -30, 12]], cicek: [[-30, 30], [-72, -8], [24, 44], [74, 2], [-28, 46], [60, -40]],
     noktalar: [[-134, 0, -91], [134, 0, -91], [-134, 0, 92], [134, 0, 92], [-112, 28, -74], [112, 28, -74]],
   };
@@ -38,7 +38,7 @@ const Sahne = (() => {
   let kip = 'giris';
   let calisiyor = false;
   let ada, adaOlcu, tahtaGrubu, piyonlar = [], zarlar = [], cevherler = {}, donenler = [], vagon, isaret, ok, cekilen, alevler = [], bulutlar = [];
-  let kareler = [], etiketler = [], yazilar = [], dugme, sonZar = [6], sonBatan = [], sonSira = -1, sonTahta;
+  let kareler = [], etiketler = [], yazilar = [], dugme, sonZar = [6], zarRengi = 0, sonBatan = [], sonSira = -1, sonTahta;
   let kirintilar = [], kirintiAgi;
   let savrulma = 0, surukleme = null, dansSaati = null;
   const gecisler = new Set();
@@ -335,44 +335,61 @@ const Sahne = (() => {
 
   // Hangi sayı üste gelsin: zarın yüzleri üst 1, alt 6, ön 2, arka 5, sağ 3, sol 4
   const ZAR_ACI = { 1: [0, 0], 6: [Math.PI, 0], 2: [-Math.PI / 2, 0], 5: [Math.PI / 2, 0], 3: [0, Math.PI / 2], 4: [0, -Math.PI / 2] };
+  const zarBoy = () => (zarlar.length > 1 ? 0.84 : 1.02); // zarın büyüklüğü
   const zarYeri = (i, n) => {
     const [x, z] = olcu.zar;
-    if (n < 2) return [x, 11, z];
-    return olcu === YATAY ? [x + (i ? 14 : -14), 11, z + (i ? 4 : -2)] : [x + (i ? 9 : -9), 11, z + (i ? 14 : -10)];
+    if (n < 2) return [x, z];
+    return olcu === YATAY ? [x, z + (i ? 2 : -20)] : [x + (i ? 11 : -11), z + (i ? 3 : -3)]; // yatayda dağın eteğine girmesin diye arka arkaya
   };
+  // Eğik duran küpün en alt köşesi tam yere değsin, çimene gömülmesin
+  const zarYuksek = (q) => { const e = new THREE.Matrix4().makeRotationFromQuaternion(q).elements; return 7.5 * zarBoy() * (Math.abs(e[1]) + Math.abs(e[5]) + Math.abs(e[9])); };
   function zarDurus(i, sayi) {
     const [x, z] = ZAR_ACI[sayi];
     return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i ? -0.3 : 0.25).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x, 0, z)));
   }
-  function zarlariKoy(sayilar) {
+  const zarKutusu = {}; // "oyuncu-sıra" -> zar
+  function zarAl(oyuncu, i) {
+    return (zarKutusu[`${oyuncu}-${i}`] ||= (() => {
+      const y = (n) => `zar${n}-${oyuncu}`;
+      const z = yigin().kutu(-7.5, -7.5, -7.5, 15, 15, 15, { ust: y(1), alt: y(6), on: y(2), arka: y(5), sag: y(3), sol: y(4) }).bitir();
+      dunya.add(z);
+      return z;
+    })());
+  }
+  // Zar, sırası gelen oyuncunun rengindedir
+  function zarlariKoy(sayilar, oyuncu = zarRengi) {
     if (!calisiyor) return;
-    sonZar = sayilar;
-    while (zarlar.length < sayilar.length) {
-      const z = yigin().kutu(-7.5, -7.5, -7.5, 15, 15, 15, { ust: 'zar1', alt: 'zar6', on: 'zar2', arka: 'zar5', sag: 'zar3', sol: 'zar4' }).bitir();
-      z.scale.setScalar(1.45);
-      zarlar.push(z); dunya.add(z);
-    }
+    const degisti = oyuncu !== zarRengi && kip === 'oyun';
+    sonZar = sayilar; zarRengi = oyuncu;
+    zarlar.forEach((z) => { z.visible = false; });
+    zarlar = sayilar.map((_, i) => zarAl(oyuncu, i));
     zarlar.forEach((z, i) => {
-      z.visible = i < sayilar.length;
-      if (!z.visible) return;
-      z.position.set(...zarYeri(i, sayilar.length));
-      z.quaternion.copy(zarDurus(i, sayilar[i]));
+      const n = sayilar[i];
+      const [x, zz] = zarYeri(i, sayilar.length);
+      z.visible = true;
+      z.quaternion.copy(zarDurus(i, n));
+      z.position.set(x, zarYuksek(z.quaternion), zz);
+      z.scale.setScalar(zarBoy());
     });
+    if (degisti) { // sıra değişince yeni renkli zar hoplayarak gelir
+      const bunlar = zarlar;
+      gecis(380, (t) => bunlar.forEach((z) => { z.position.y = zarYuksek(z.quaternion) + Math.sin(t * Math.PI) * 14; z.scale.setScalar(zarBoy() * Math.min(1, 0.4 + t)); }));
+    }
     boya();
   }
-  function zarYuvarla(sayilar) {
-    zarlariKoy(sayilar);
+  function zarYuvarla(sayilar, oyuncu) {
+    zarlariKoy(sayilar, oyuncu);
     if (!calisiyor) return Promise.resolve();
     const eksen = new THREE.Vector3(1, 0.3, 0.7).normalize();
     const donus = new THREE.Quaternion();
     return gecis(1050, (t) => {
       const e = yumusak(t);
       sayilar.forEach((s, i) => {
-        const [x, y, z] = zarYeri(i, sayilar.length);
-        const sek = t < 0.45 ? 70 * (1 - (t / 0.45) ** 2) : t < 0.72 ? 20 * (1 - ((t - 0.585) / 0.135) ** 2) : t < 0.88 ? 6 * (1 - ((t - 0.8) / 0.08) ** 2) : 0;
-        zarlar[i].position.set(x + (1 - e) * 34, y + Math.max(0, sek), z + (1 - e) * 50);
+        const [x, z] = zarYeri(i, sayilar.length);
+        const sek = t < 0.45 ? 48 * (1 - (t / 0.45) ** 2) : t < 0.72 ? 16 * (1 - ((t - 0.585) / 0.135) ** 2) : t < 0.88 ? 5 * (1 - ((t - 0.8) / 0.08) ** 2) : 0;
         donus.setFromAxisAngle(eksen, (1 - e) * (13 + i * 3));
         zarlar[i].quaternion.copy(donus).multiply(zarDurus(i, s));
+        zarlar[i].position.set(x + (1 - e) * 8, zarYuksek(zarlar[i].quaternion) + Math.max(0, sek), z + (1 - e) * 24);
       });
     }).then(() => gecis(220, () => {}));
   }

@@ -60,9 +60,19 @@ main { display: grid; gap: 12px; }
 .satir { display: flex; align-items: center; gap: 10px; text-align: left; background: #5a5550; }
 .satir .px { width: 28px; flex: none; } .satir span { flex: 1; } .satir b { font-weight: 400; font-size: 23px; color: var(--sari); }
 
-#oyuncular { display: grid; gap: 5px; align-content: start; }
+#oyuncular { display: grid; gap: 8px; padding: 7px; align-content: start; }
 article { background: var(--koyu); padding: 4px 8px; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 3px 8px; align-items: center; }
-article.sirada { background: var(--koyu-renk); border-color: var(--sari); }
+article { position: relative; }
+article.sirada { background: var(--koyu-renk); border-color: #0d0a09; }
+/* Sırası gelen oyuncunun kartını dolaşan neon ışık: iz (sabit), isik (parıltı), oz (parlak çekirdek) */
+.neon { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); overflow: visible; pointer-events: none; --neon: color-mix(in srgb, var(--renk) 60%, #fff); }
+.neon rect { x: 1px; y: 1px; width: calc(100% - 2px); height: calc(100% - 2px); fill: none; stroke: var(--neon); stroke-width: 3; }
+.neon .iz { opacity: .45; }
+.neon .isik, .neon .oz { stroke-dasharray: 26 24; animation: neon var(--sure) linear var(--an) infinite; }
+.neon .isik { stroke-width: 6; filter: drop-shadow(0 0 4px var(--neon)) drop-shadow(0 0 9px var(--renk)); }
+.neon .oz { stroke: #fff; stroke-width: 2.5; stroke-dasharray: 18 32; stroke-dashoffset: -4; }
+@keyframes neon { to { stroke-dashoffset: -100; } }
+@media (prefers-reduced-motion: reduce) { .neon .isik, .neon .oz { animation: none; stroke-dasharray: none; } }
 article > .px { width: 26px; }
 article h3 { font-size: 21px; line-height: .9; overflow-wrap: anywhere; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; } h3 .px { width: 22px; } h3 small { font-size: 17px; opacity: .85; }
 .para { font-size: 24px; text-align: right; line-height: 1; color: var(--sari); text-shadow: 2px 2px 0 #0007; }

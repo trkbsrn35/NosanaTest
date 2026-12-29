@@ -30,6 +30,7 @@
     Sahne.yerlestir(yerler, d.oyuncular.map((o) => o.batti), d.asama === 'bitti' ? -1 : d.sira);
   }
 
+  const NEON_SURE = 2600; // ışığın kartın çevresini bir kez dolaşma süresi (ms)
   const kisaAd = (id) => Motor.kartBul(d, id).ad.replace(' kartı', '');
 
   function oyuncularCiz() {
@@ -40,7 +41,10 @@
       const kazma = enIyi ? `<span title="${d.ayar.kazmalar[enIyi].ad}" aria-label="${d.ayar.kazmalar[enIyi].ad}">${Cizim.kazma(enIyi)}</span>` : '';
       const durum = o.batti ? '<small>battı</small>' : o.beklet ? `<small>${o.beklet} tur bekler</small>` : '';
       const pes = `${esc(o.ad)}: ${o.pes ? 'pes etmekten vazgeç' : 'pes et'}`;
-      return `<article class="${i === d.sira && d.asama !== 'bitti' ? 'sirada' : ''}" style="--koyu-renk:${Cizim.OYUNCU[i][1]}">
+      const sirada = i === d.sira && d.asama !== 'bitti';
+      // Kart her yenilendiğinde ışık başa dönmesin diye kaldığı yerden sürdürülür
+      const neon = sirada ? `<svg class="neon" aria-hidden="true" style="--an:-${Math.round(performance.now() % NEON_SURE)}ms;--sure:${NEON_SURE}ms"><rect class="iz" pathLength="100"/><rect class="isik" pathLength="100"/><rect class="oz" pathLength="100"/></svg>` : '';
+      return `<article class="${sirada ? 'sirada' : ''}" ${sirada ? 'aria-current="true"' : ''} style="--renk:${Cizim.OYUNCU[i][0]};--koyu-renk:${Cizim.OYUNCU[i][1]}">${neon}
         ${Cizim.piyon(i)}<h3><button class="ad" data-ad="${i}" title="İsmi değiştir" aria-label="${esc(o.ad)}: ismi değiştir">${esc(o.ad)}${Cizim.simge('kalem')}</button>${kazma}${durum}</h3><p class="para" aria-label="${o.para} lira">${o.para}</p>
         <ul>${madenler}</ul>
         ${d.asama === 'bitti' || o.batti ? '' : `<button class="pes" data-pes="${i}" aria-pressed="${o.pes}" aria-label="${pes}" title="${pes}">${Cizim.simge('bayrak')}</button>`}
@@ -59,7 +63,7 @@
     const olanlar = `<ul class="mesajlar">${d.mesajlar.filter((m) => !m.onemsiz).map((m) => {
       const kart = m.kart && Motor.kartBul(d, m.kart);
       if (kart) return `<li class="kart k-${kart.tur}"><small>${KART_TURU[kart.tur]}</small>${kart.ad ? `<b>${esc(kart.ad)}</b>` : ''}${esc(kart.metin)}</li>`;
-      return `<li class="${m.tur}">${m.zar ? Cizim.zar(m.zar) : ''}${esc(m.metin)}</li>`;
+      return `<li class="${m.tur}">${m.zar ? Cizim.zar(m.zar, d.sira) : ''}${esc(m.metin)}</li>`;
     }).join('')}</ul>`;
     // Polis ve "Cezadan kurtul" kendiliğinden devreye girer, düğmesi yoktur
     const kartlar = ['zar', 'karar'].includes(d.asama) ? o.kartlar.filter(({ id }) => Motor.kartKullanilabilir(d, id)).map(({ id, tur }) =>
@@ -112,7 +116,7 @@
   function ciz() {
     d.oyuncular.forEach((o, i) => { yerler[i] = o.yer; });
     piyonlariCiz();
-    Sahne.zarlariKoy(d.zar.length ? d.zar : Array.from({ length: d.ayar.zarSayisi }, (_, i) => 6 - i));
+    Sahne.zarlariKoy(d.zar.length ? d.zar : Array.from({ length: d.ayar.zarSayisi }, (_, i) => 6 - i), d.sira);
     oyuncularCiz();
     panelCiz();
     $('#at').disabled = !zarBekliyor();
@@ -132,7 +136,7 @@
     const yol = karttan ? Motor.kartZari(d) : Motor.zarAt(d);
     sakla(KAYIT, d); // sayfa yürürken yenilenirse zar yeniden atılamasın
     Ses.cal('zar', matchMedia('(prefers-reduced-motion: reduce)').matches);
-    await Sahne.zarYuvarla(d.zar);
+    await Sahne.zarYuvarla(d.zar, d.sira);
     if (karttan) Ses.cal(d.mesajlar.some((m) => m.zar && m.tur === 'kotu') ? 'ceza' : 'odul');
     await oynat(yol, karttan ? 0 : d.zar.reduce((a, b) => a + b, 0));
   }
