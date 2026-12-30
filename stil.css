@@ -145,3 +145,4 @@ input { font: inherit; min-height: 46px; width: 100%; padding: 6px 12px; border-
   dialog { padding: 14px; }
 }
 @media (max-width: 440px) { #merdiven li { gap: 7px; grid-template-columns: 28px 1fr auto 8em; } }
+@media (max-height: 480px) { #giris .sesdugme { top: auto; bottom: 14px; } } /* yan tutulan telefonda oyunun adına binmesin */
