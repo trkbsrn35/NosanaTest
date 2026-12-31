@@ -14,20 +14,30 @@
 
   const kareAdi = (t) => (d.ayar.madenler[t] || { ad: d.ayar.kareAdlari[t] }).ad;
 
+  // Saldırı varsa göz kurbanda, yoksa sırası gelen oyuncudadır
+  const oyundaki = () => (d.asama === 'zombi' ? d.saldiri.kurban : d.sira);
+
   // Tahtada yalnızca gereken yazılar: madenlerin fiyatı ile dükkânların ve Başlangıç'ın adı.
   // Soru işareti ve boş kareler zaten görünüşünden belli.
   function tahtaCiz() {
     Sahne.goster($('#tahta'), 'oyun', d.ayar.tahta, d.oyuncular.map((_, i) => bak(i)));
+    Sahne.gece(Motor.geceMi(d), true);
+    etiketleriCiz();
+  }
+  let etiketGece; // yazılar en son gece mi gündüz mü çizildi
+  function etiketleriCiz() {
+    etiketGece = Motor.geceMi(d);
     Sahne.etiketle($('#etiketler'), d.ayar.tahta.flatMap((t, i) => {
       const m = d.ayar.madenler[t];
       if (m) return [{ i, html: `<small>${m.deger}</small>` }];
-      return t === 'sans' || t === 'bos' ? [] : [{ i, html: kareAdi(t) }];
+      return t === 'sans' || t === 'bos' ? [] : [{ i, html: etiketGece && ['kuyumcu', 'magaza'].includes(t) ? '<em>Kapalı</em>' : kareAdi(t) }];
     }), $('#at'));
   }
 
   function piyonlariCiz() {
     Sahne.aletler(d.oyuncular.map((o) => Motor.seviye(d, o)));
-    Sahne.yerlestir(yerler, d.oyuncular.map((o) => o.batti), d.asama === 'bitti' ? -1 : d.sira);
+    Sahne.yerlestir(yerler, d.oyuncular.map((o) => o.batti), d.asama === 'bitti' ? -1 : oyundaki());
+    if (d.asama === 'zombi') Sahne.zombiYaninda(d.saldiri.kurban);
   }
 
   // Oyuncunun seçtiği karakter ve renk (eski kayıtlarda yoktur, sırasına göre verilir)
@@ -45,11 +55,11 @@
       const kazma = enIyi ? `<span title="${d.ayar.kazmalar[enIyi].ad}" aria-label="${d.ayar.kazmalar[enIyi].ad}">${Cizim.kazma(enIyi)}</span>` : '';
       const durum = o.batti ? '<small>battı</small>' : o.beklet ? `<small>${o.beklet} tur bekler</small>` : '';
       const pes = `${esc(o.ad)}: ${o.pes ? 'pes etmekten vazgeç' : 'pes et'}`;
-      const sirada = i === d.sira && d.asama !== 'bitti';
+      const sirada = i === oyundaki() && d.asama !== 'bitti';
       // Kart her yenilendiğinde ışık başa dönmesin diye kaldığı yerden sürdürülür
       const neon = sirada ? `<svg class="neon" aria-hidden="true" style="--an:-${Math.round(performance.now() % NEON_SURE)}ms;--sure:${NEON_SURE}ms"><rect class="iz" pathLength="100"/><rect class="isik" pathLength="100"/><rect class="oz" pathLength="100"/></svg>` : '';
       return `<article class="${sirada ? 'sirada' : ''}" ${sirada ? 'aria-current="true"' : ''} style="--renk:${rengi(i)[0]};--koyu-renk:${rengi(i)[1]}">${neon}
-        ${piyon(i)}<h3><button class="ad" data-ad="${i}" title="İsmi değiştir" aria-label="${esc(o.ad)}: ismi değiştir">${esc(o.ad)}${Cizim.simge('kalem')}</button>${kazma}${durum}</h3><p class="para" aria-label="${o.para} lira">${o.para}</p>
+        ${piyon(i)}<h3><button class="ad" data-ad="${i}" title="İsmi değiştir" aria-label="${esc(o.ad)}: ismi değiştir">${esc(o.ad)}${Cizim.simge('kalem')}</button>${kazma}${durum}</h3><p class="para ${o.para < 0 ? 'borclu' : ''}" aria-label="${o.para < 0 ? `${-o.para} lira borçlu` : `${o.para} lira`}">${o.para}</p>
         <ul>${madenler}</ul>
         ${d.asama === 'bitti' || o.batti ? '' : `<button class="pes" data-pes="${i}" aria-pressed="${o.pes}" aria-label="${pes}" title="${pes}">${Cizim.simge('bayrak')}</button>`}
         ${o.kartlar.length ? `<p class="eldekiler">${o.kartlar.map((k) => `<span>${kisaAd(k.id)}${k.id === 'birikim' ? ` ${k.tur}` : ''}</span>`).join('')}</p>` : ''}
@@ -62,7 +72,19 @@
   const dugme = (veri, simge, ad, fiyat, acik = true) =>
     `<button class="satir" ${veri} ${acik ? '' : 'disabled'}>${simge}<span>${ad}</span><b>${fiyat}</b></button>`;
 
+  // Kaçıncı turdayız: güneşler gündüz, ay gece
+  function zamanCiz() {
+    const { gunduz, gece, n, geceMi } = Motor.zaman(d);
+    if (!gece || gunduz + gece > 8) return geceMi ? `<p class="zaman" role="img" aria-label="Gece">${Cizim.simge('ay')}</p>` : '';
+    const yazi = geceMi ? 'Gece: dükkânlar kapalı' : `Gündüz. Geceye ${gunduz - n} tur var`;
+    return `<p class="zaman" role="img" aria-label="${yazi}" title="${yazi}">${Array.from({ length: gunduz + gece }, (_, i) => `<span class="${i === n ? 'simdi' : ''}">${Cizim.simge(i < gunduz ? 'gunes' : 'ay')}</span>`).join('')}</p>`;
+  }
+
   function panelCiz() {
+    panelIciCiz();
+    if (d.asama !== 'bitti') $('#panel').insertAdjacentHTML('afterbegin', zamanCiz());
+  }
+  function panelIciCiz() {
     const o = Motor.siradaki(d);
     const olanlar = `<ul class="mesajlar">${d.mesajlar.filter((m) => !m.onemsiz).map((m) => {
       const kart = m.kart && Motor.kartBul(d, m.kart);
@@ -74,6 +96,13 @@
       dugme(`data-kart="${id}"`, Cizim.kare('sans'), `${kisaAd(id)} kartını kullan`, id === 'birikim' ? `+${tur}` : '')).join('') : '';
     if (d.asama === 'bitti') {
       $('#panel').innerHTML = `<h2>Oyun bitti</h2><button class="ana" data-toren>Sonuçları göster</button>`;
+      return;
+    }
+    if (d.asama === 'zombi') {
+      const { kurban, sor } = d.saldiri;
+      $('#panel').innerHTML = `<h2>${Cizim.simge('zombi')}Zombi saldırdı: ${esc(d.oyuncular[kurban].ad)}</h2>${sor
+        ? `<p>${d.ayar.zombiZarari} lira isteyecek!</p><button class="ana" data-zombi="1">Kartla kurtul</button><button class="sade" data-zombi="0">Kartı sakla, öde</button>`
+        : `${olanlar}<button class="ana" data-sabah>Sabah olsun</button>`}`;
       return;
     }
     if (d.asama === 'zar' || d.asama === 'kartzar') {
@@ -93,13 +122,14 @@
     }
     const tur = Motor.kare(d);
     let ic = '';
-    if (tur === 'kuyumcu') {
+    const kapali = Motor.geceMi(d); // gece dükkânlar kapalı
+    if (tur === 'kuyumcu' && !kapali) {
       const satis = Object.keys(o.madenler).filter((m) => o.madenler[m]).map((m) =>
         dugme(`data-sat="${m}"`, Cizim.maden(m), `${d.ayar.madenler[m].ad} sat`, `+${d.ayar.madenler[m].deger}`));
       if (Object.values(o.madenler).reduce((a, b) => a + b) > 1) satis.unshift(`<button class="ana" data-hepsi>Hepsini sat: +${Object.keys(o.madenler).reduce((t, m) => t + o.madenler[m] * d.ayar.madenler[m].deger, 0)}</button>`);
       ic = satis.join('') || '<p>Satacak madenin yok.</p>';
     }
-    if (tur === 'magaza') {
+    if (tur === 'magaza' && !kapali) {
       ic = '<button data-gir>Mağazaya gir</button>'; // alışveriş mağazanın içinde yapılır
     }
     $('#panel').innerHTML = `<h2>${piyon(d.sira)}${esc(o.ad)}: ${kareAdi(tur)}</h2>${olanlar}${ic}${kartlar}<button class="${ic.includes('data-hepsi') ? 'sade' : 'ana'}" data-bitir>Sırayı bitir</button>`;
@@ -117,6 +147,10 @@
 
   function ciz() {
     d.oyuncular.forEach((o, i) => { yerler[i] = o.yer; });
+    const gece = Motor.geceMi(d);
+    $('#tahta').classList.toggle('gece', gece);
+    Sahne.gece(gece);
+    if (gece !== etiketGece) etiketleriCiz();
     piyonlariCiz();
     Sahne.zarlariKoy(d.zar.length ? d.zar : Array.from({ length: d.ayar.zarSayisi }, (_, i) => 6 - i), bak(d.sira).renk);
     oyuncularCiz();
@@ -126,7 +160,7 @@
     $('#at').classList.toggle('acikrenk', Boolean(rengi(d.sira)[3])); // açık renklerde koyu yazı okunur
     $('#bitir').hidden = d.asama === 'bitti';
     $('#gunluk').innerHTML = [...d.gunluk].reverse().map((g) =>
-      `<li><b style="color:color-mix(in srgb, ${rengi(g.oyuncu)[0]} 55%, #fff)">${esc(d.oyuncular[g.oyuncu].ad)}</b> ${esc(g.metin.replace(`${d.oyuncular[g.oyuncu].ad} `, ''))}</li>`).join('') || '<li>Oyun yeni başladı. İlk zarı atın.</li>';
+      g.oyuncu === null ? `<li>${esc(g.metin)}</li>` : `<li><b style="color:color-mix(in srgb, ${rengi(g.oyuncu)[0]} 55%, #fff)">${esc(d.oyuncular[g.oyuncu].ad)}</b> ${esc(g.metin.replace(`${d.oyuncular[g.oyuncu].ad} `, ''))}</li>`).join('') || '<li>Oyun yeni başladı. İlk zarı atın.</li>';
     sakla(KAYIT, d);
   }
 
@@ -235,9 +269,19 @@
     if (acikEkran === 'dukkan') dukkanCiz(soz);
   }
   function dukkandanCik() {
-    Ses.cal('sira');
     if (!kartVar()) Motor.sirayiBitir(d);
+    Ses.cal(Motor.geceMi(d) ? 'gece' : 'sira'); // mağaza gece kapalı, yani hava şimdi karardı
     ekran('oyun');
+  }
+
+  async function saldiriyiOynat() {
+    hareketli = true;
+    sakla(KAYIT, d); // sayfa yenilenirse kurban değişmesin
+    $('#panel').innerHTML = `<h2>${Cizim.simge('zombi')}Zombi geliyor...</h2>`;
+    await Sahne.zombiSaldir(d.saldiri.kurban);
+    if (!d.saldiri.sor) Ses.cal('ceza');
+    hareketli = false;
+    ciz();
   }
 
   document.addEventListener('click', (e) => {
@@ -247,7 +291,13 @@
       if (acikEkran === 'toren' && Ses.acik && !Ses.calanVar) sarkiyiDondur(); // törende ses açılınca müzik de gelsin
       return;
     }
-    if (b?.id === 'yardim') { Ses.cal('tik'); $('#bilgi').showModal(); return; }
+    if (b?.id === 'yardim') {
+      const { gunduz, gece } = Motor.zaman(d);
+      $('#geceKurali').textContent = `Herkes birer kez oynayınca 1 tur olur. ${gunduz} tur gündüz, ${gece} tur gecedir. Gece dükkânlar kapanır.`;
+      $('#zarar').textContent = d.ayar.zombiZarari;
+      document.querySelectorAll('.gecelik').forEach((x) => { x.hidden = !gece; });
+      Ses.cal('tik'); $('#bilgi').showModal(); return;
+    }
     if (!b || hareketli) return;
     if (b.dataset.urun) { urunAl(b.dataset.urun); return; }
     if ('cik' in b.dataset) { dukkandanCik(); return; }
@@ -274,7 +324,15 @@
       const o = Motor.siradaki(d);
       for (const m in o.madenler) oldu = Motor.madenSat(d, m, o.madenler[m]) || oldu;
       ses = 'para';
-    } else if ('bitir' in b.dataset) { oldu = Motor.sirayiBitir(d); ses = 'sira'; }
+    } else if ('bitir' in b.dataset) {
+      const once = Motor.geceMi(d);
+      oldu = Motor.sirayiBitir(d);
+      const gece = Motor.geceMi(d);
+      ses = gece && !once ? 'gece' : 'sira';
+      if (d.asama === 'zombi') { saldiriyiOynat(); return; }
+      if (gece && once) Ses.cal('uzakZombi'); // gece her sırada uzaktan hırlar
+    } else if ('zombi' in b.dataset) { oldu = Motor.zombiKarari(d, b.dataset.zombi === '1'); ses = b.dataset.zombi === '1' ? 'odul' : 'ceza'; }
+    else if ('sabah' in b.dataset) { oldu = Motor.sabahOlsun(d); ses = 'sabah'; Sahne.zombiDon(); }
     else {
       if (b.id !== 'at') Ses.cal('tik');
       if ('yeni' in b.dataset) ayarlariAc();
@@ -394,8 +452,9 @@
     ['Madenlerin satış değeri', Object.keys(AYARLAR.madenler).map((m) => [`madenler.${m}.deger`, AYARLAR.madenler[m].ad])],
     ['Mağaza fiyatları', [...Object.keys(AYARLAR.kazmalar).map((k) => [`kazmalar.${k}.fiyat`, AYARLAR.kazmalar[k].ad]), ['kutuFiyati', 'Şans kutusu']]],
     ['Genel', [['baslangicParasi', 'Başlangıç parası'], ['zarSayisi', 'Zar sayısı'], ['finalMadenKati', 'Sonda madenler kaç kat'], ['baslangictanGecme', "Başlangıç'tan geçme ödülü"], ['turMasrafi', "Başlangıç'tan geçme masrafı"]]],
+    ['Gece ve zombi', [['gunduzTuru.az', 'Gündüz kaç tur (2-4 kişi)'], ['gunduzTuru.cok', 'Gündüz kaç tur (5-6 kişi)'], ['geceTuru', 'Gece kaç tur (0: gece yok)'], ['zombiZarari', 'Zombinin aldığı para']]],
   ];
-  const al = (n, yol) => yol.split('.').reduce((x, k) => x[k], n);
+  const al = (n, yol) => yol.split('.').reduce((x, k) => x?.[k], n);
   const koy = (n, yol, v) => { const p = yol.split('.'); const son = p.pop(); p.reduce((x, k) => x[k], n)[son] = v; };
   const kimlik = (yol) => `a-${yol.replaceAll('.', '-')}`;
 
@@ -520,7 +579,7 @@
       <fieldset id="isimler"><legend>Madencilerinizi hazırlayın</legend>${herOyuncu((i) =>
         `<div class="isimsatir" data-satir="${i}" ${i < sayi ? '' : 'hidden'}><button type="button" class="yuzsec" data-gorunus="${i}"></button><button type="button" class="isimsec" data-isim="${i}"></button></div>`).join('')}</fieldset>
       <details><summary>Fiyatlar ve diğer ayarlar</summary>${SAYILAR.map(([baslik, liste]) => `<fieldset><legend>${baslik}</legend>${liste.map(([yol, etiket]) =>
-        alan(kimlik(yol), etiket, `type="number" inputmode="numeric" required step="1" ${yol === 'zarSayisi' ? 'min="1" max="2"' : 'min="0" max="9999"'} value="${esc(degerler[yol] ?? al(AYARLAR, yol))}"`)).join('')}</fieldset>`).join('')}
+        alan(kimlik(yol), etiket, `type="number" inputmode="numeric" required step="1" ${yol === 'zarSayisi' ? 'min="1" max="2"' : yol.startsWith('gunduz') ? 'min="1" max="20"' : yol === 'geceTuru' ? 'min="0" max="20"' : 'min="0" max="9999"'} value="${esc(degerler[yol] ?? al(AYARLAR, yol))}"`)).join('')}</fieldset>`).join('')}
         <button type="button" id="varsayilan" class="sade">İlk değerlere dön</button></details>`;
     isimleriCiz();
   }
@@ -615,6 +674,7 @@
     d = [sicakKayit?.d, oku(KAYIT)].find(uygun);
     if (d) d.ayar = ayarKur((yol) => al(d.ayar, yol)); // yarım kalan oyun yeni kurallarla ve kendi fiyatlarıyla sürsün
     if (d && !gorunusTamam(d)) d.oyuncular.forEach((o) => { delete o.gorunus; });
+    if (d) d.tur ??= 0; // gece gelmeden önceki kayıtlar
     d?.oyuncular.forEach((o) => { o.sayac = { ...Motor.bosSayac(), ...o.sayac }; });
     ekran(d && ['oyun', 'dukkan', 'toren'].includes(sicakKayit?.acikEkran) ? 'oyun' : 'giris'); // oyun sırasında sayfa yenilendiyse doğrudan oyuna dön
   };

@@ -15,7 +15,7 @@ const kartla = (kart) => yeni({ kartlar: [{ id: 'x', tur: 'odul', metin: '', ...
 test('tahtada anlatılan sayıda kare var', () => {
   const say = {};
   for (const k of AYAR.tahta) say[k] = (say[k] || 0) + 1;
-  assert.deepEqual(say, { baslangic: 1, kuyumcu: 2, magaza: 1, sans: 4, bos: 2, komur: 4, bakir: 3, bor: 1, altin: 1, elmas: 1 });
+  assert.deepEqual(say, { baslangic: 1, kuyumcu: 2, magaza: 3, sans: 4, komur: 4, bakir: 3, bor: 1, altin: 1, elmas: 1 });
 });
 
 test('her kazma tam bir maden açar', () => {
@@ -122,8 +122,8 @@ function cek(id, hazirla = () => {}, sonraki) {
   return [d, d.oyuncular[0], d.oyuncular[1]];
 }
 
-test('tahta fotoğraftaki sırada', () => {
-  assert.equal(AYAR.tahta.join(' '), 'baslangic komur bakir komur bos altin sans komur kuyumcu sans bor komur bakir magaza sans bakir bos sans kuyumcu elmas');
+test('tahta fotoğraftaki sırada (boş kareler artık mağaza)', () => {
+  assert.equal(AYAR.tahta.join(' '), 'baslangic komur bakir komur magaza altin sans komur kuyumcu sans bor komur bakir magaza sans bakir magaza sans kuyumcu elmas');
 });
 
 test('9 ödül, 5 ceza, 1 soru kartı var; deste bitmeden kart tekrar gelmez', () => {
@@ -271,11 +271,12 @@ test('kalabalıkta biri batınca oyun sürer, tek kişi kalınca biter', () => {
   assert.deepEqual([d.asama, d.kazanan], ['bitti', 2]);
 });
 
-test('2-6 kişilik rastgele oyunlar hiç takılmaz ve eksiye düşmez', () => {
+test('2-6 kişilik rastgele oyunlar hiç takılmaz, zombiden başka hiçbir şey paradan eksiltip borca sokmaz', () => {
   const sec = (l) => l[Math.floor(Math.random() * l.length)];
   for (let i = 0; i < 300; i++) {
     const d = M.yeniOyun(['A', 'B', 'C', 'D', 'E', 'F'].slice(0, 2 + (i % 5)), { ...AYAR, turMasrafi: i % 3 ? 0 : 100 });
     for (let h = 0; h < 300 && d.asama !== 'bitti'; h++) {
+      const once = d.oyuncular.map((o) => Math.min(0, o.para)); // zombiden kalan borç
       const kart = sec(['dolandirici', 'birikim']);
       if (Math.random() < 0.3) M.kartKullan(d, kart);
       if (d.asama === 'hedef') assert.ok(M.hedefSec(d, sec(M.hedefler(d, d.hedef.etki))));
@@ -287,10 +288,15 @@ test('2-6 kişilik rastgele oyunlar hiç takılmaz ve eksiye düşmez', () => {
       for (const m in AYAR.madenler) M.madenSat(d, m);
       for (const k in AYAR.kazmalar) M.kazmaAl(d, k);
       M.kutuAl(d);
-      for (const o of d.oyuncular) assert.ok(o.para >= 0 && Object.values(o.madenler).every((n) => n >= 0));
+      for (const [n, o] of d.oyuncular.entries()) assert.ok(o.para >= once[n] && Object.values(o.madenler).every((n) => n >= 0));
       const elde = d.oyuncular.flatMap((o) => o.kartlar.map((k) => k.id));
       assert.equal(new Set([...elde, ...d.deste]).size, elde.length + d.deste.length, 'aynı karttan iki tane olmaz');
       assert.ok(M.sirayiBitir(d));
+      if (d.asama === 'zombi') {
+        if (d.saldiri.sor) assert.ok(M.zombiKarari(d, Math.random() < 0.5));
+        assert.ok(M.sabahOlsun(d));
+      }
+      if (d.asama !== 'bitti') assert.equal(d.asama, 'zar');
     }
   }
 });
@@ -320,4 +326,106 @@ test('tören ödülleri sayaçlara göre verilir ve puanı değiştirmez', () =>
   assert.deepEqual(odul['Taşa Toslayan'].kimler, [1]);
   assert.deepEqual(M.siralama(d), once);
   for (const { say } of AYAR.oduller) assert.ok(say in M.bosSayac(), say);
+});
+
+// ---- Gece, gündüz ve zombi ----
+const kisilik = (n, ek = {}) => M.yeniOyun(Array.from({ length: n }, (_, i) => `O${i}`), { ...AYAR, ...ek });
+// Herkes zar atmadan sırasını savar; zombi gelirse rnd kurbanı seçer
+function savustur(d, rnd = () => 0) { d.asama = 'karar'; M.sirayiBitir(d, rnd); }
+function geceSonu(n, hazirla, ek) { // kurban her zaman ilk oyuncu
+  const d = kisilik(n, ek);
+  hazirla(d.oyuncular[0], d);
+  for (let k = 0; d.asama !== 'zombi'; k++) { assert.ok(k < 100); savustur(d); }
+  return d;
+}
+
+test('2-4 kişide 3 gündüz 1 gece, 5-6 kişide 2 gündüz 1 gece', () => {
+  for (const [n, beklenen] of [[2, 'GGGN'], [3, 'GGGN'], [4, 'GGGN'], [5, 'GGN'], [6, 'GGN']]) {
+    const d = kisilik(n);
+    let gorulen = '';
+    for (let tur = 0; tur < beklenen.length * 3; tur++) {
+      gorulen += M.geceMi(d) ? 'N' : 'G';
+      for (let i = 0; i < n; i++) {
+        assert.equal(d.sira, i);
+        const saldiri = M.geceMi(d) && i === n - 1;
+        savustur(d);
+        assert.equal(d.asama, saldiri ? 'zombi' : 'zar'); // yalnızca gecenin en sonunda
+        if (saldiri) assert.equal(M.sabahOlsun(d), true);
+      }
+    }
+    assert.equal(gorulen, beklenen.repeat(3), `${n} kişi`);
+  }
+});
+
+test('gece kuyumcu ve mağaza kapalı, gündüz açık', () => {
+  const d = yeni();
+  d.tur = 3;
+  const o = d.oyuncular[0];
+  o.madenler.bakir = 1; o.para = 900;
+  gel(d, 'kuyumcu');
+  assert.equal(M.madenSat(d, 'bakir'), false);
+  assert.match(d.mesajlar.at(-1).metin, /gece kapalı/);
+  d.asama = 'zar';
+  gel(d, 'magaza');
+  assert.equal(M.kazmaAl(d, 'tahta'), false);
+  assert.equal(M.kutuAl(d), false);
+  d.tur = 4;
+  assert.equal(M.kazmaAl(d, 'tahta'), true);
+});
+
+test('zombi önce parayı, sonra uyan madenleri alır, kalan borç olur', () => {
+  // [para, madenler] -> [para, madenler]
+  for (const [para, m, sonPara, sonM] of [
+    [250, { komur: 2 }, 150, { komur: 2 }],
+    [50, { komur: 1 }, 0, { komur: 0 }],            // öğrencinin örneği
+    [0, {}, -100, {}],
+    [30, {}, -70, {}],
+    [0, { altin: 1 }, -100, { altin: 1 }],          // pahalı maden verilmez
+    [0, { komur: 1 }, -50, { komur: 0 }],
+    [0, { komur: 1, bakir: 1 }, 0, { komur: 1, bakir: 0 }], // tam uyanı bulur
+    [0, { komur: 3, bakir: 1 }, 0, { komur: 1, bakir: 1 }],
+    [70, { komur: 1 }, -30, { komur: 1 }],
+    [-40, { komur: 1 }, -90, { komur: 0 }],         // borçluyken yeniden saldırı
+  ]) {
+    const d = geceSonu(2, (o) => { o.para = para; Object.assign(o.madenler, m); });
+    const o = d.oyuncular[0];
+    assert.equal(o.para, sonPara, JSON.stringify([para, m]));
+    for (const k in sonM) assert.equal(o.madenler[k], sonM[k], JSON.stringify([para, m, k]));
+    assert.equal(o.batti, false);
+    assert.equal(o.sayac.zombi, 1);
+    assert.equal(d.oyuncular[1].para, AYAR.baslangicParasi);
+  }
+});
+
+test('cezadan kurtul kartı zombiden de korur, istenirse saklanır', () => {
+  for (const kurtul of [true, false]) {
+    const d = geceSonu(3, (o) => { o.kartlar.push({ id: 'kurtul', tur: 0 }); });
+    assert.equal(d.oyuncular[0].para, AYAR.baslangicParasi); // seçmeden bir şey kaybetmez
+    assert.equal(M.sabahOlsun(d), false);
+    assert.equal(M.zombiKarari(d, kurtul), true);
+    assert.equal(M.zombiKarari(d, kurtul), false);
+    assert.equal(d.oyuncular[0].para, AYAR.baslangicParasi - (kurtul ? 0 : 100));
+    assert.equal(d.oyuncular[0].kartlar.length, kurtul ? 0 : 1);
+    assert.equal(M.sabahOlsun(d), true);
+    assert.equal(d.sira, 0);
+    assert.equal(M.geceMi(d), false);
+  }
+});
+
+test('zombi herkese gelebilir, batana gelmez; bekleyen oyuncu turu bozmaz', () => {
+  const gorulen = new Set();
+  for (let k = 0; k < 40; k++) {
+    const d = kisilik(4);
+    d.oyuncular[1].batti = true;
+    d.oyuncular[3].beklet = 9;
+    for (let n = 0; d.asama !== 'zombi'; n++) { assert.ok(n < 50); savustur(d, () => k / 40); }
+    assert.equal(d.tur, 3);
+    gorulen.add(d.saldiri.kurban);
+  }
+  assert.deepEqual([...gorulen].sort(), [0, 2, 3]);
+});
+
+test('gece turu 0 ise hiç gece olmaz', () => {
+  const d = kisilik(2, { geceTuru: 0 });
+  for (let k = 0; k < 30; k++) { assert.equal(M.geceMi(d), false); savustur(d); assert.equal(d.asama, 'zar'); }
 });

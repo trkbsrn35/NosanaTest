@@ -18,6 +18,8 @@ function oyna(ayar, enFazlaTur) {
     for (const m in o.madenler) M.madenSat(d, m, o.madenler[m]);
     for (const k in ayar.kazmalar) if (M.kazmaAl(d, k)) kazma[d.sira + k] ??= Math.ceil(d.hamle / 2);
     M.sirayiBitir(d);
+    M.zombiKarari(d, true); // gece saldıran zombi
+    M.sabahOlsun(d);
   }
   return { d, tur: Math.ceil(d.hamle / 2), kazma };
 }

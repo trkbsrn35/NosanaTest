@@ -14,12 +14,14 @@ const Sahne = (() => {
     sutun: [40, 32, 48, 32, 40], satir: [36, 32, 32, 32, 32, 32, 36],
     ada: [208, 248], dagZ: 0, ray: 78, vagon: 22, deste: [-36, 49], zar: [36, 31], dugme: [10, 0, 56],
     agac: [[-46, 16, 12], [46, 12, 15]], cicek: [[-30, 14], [34, 26], [-50, 70], [26, 74], [50, 72], [-24, 74]],
+    zombi: [[-57, 72], [57, 72], [57, 54]], // zombinin dolaştığı yol
     noktalar: [[-101, 0, -120], [101, 0, -120], [-101, 0, 122], [101, 0, 122], [-80, 28, -104], [80, 28, -104]],
   };
   const YATAY = {
     sutun: [48, 32, 32, 32, 32, 32, 48], satir: [36, 32, 36, 32, 36],
-    ada: [272, 188], dagZ: 14, ray: 50, vagon: 32, deste: [-56, 26], zar: [67, 8], dugme: [27, 0, 28],
+    ada: [272, 188], dagZ: 14, ray: 50, vagon: 20, deste: [-56, 26], zar: [67, 8], dugme: [27, 0, 28],
     agac: [[-68, -32, 14], [66, -30, 12]], cicek: [[-30, 30], [-72, -8], [24, 44], [74, 2], [-28, 46], [60, -40]],
+    zombi: [[-70, 44], [71, 44], [71, 32]],
     noktalar: [[-134, 0, -91], [134, 0, -91], [-134, 0, 92], [134, 0, 92], [-112, 28, -74], [112, 28, -74]],
   };
   let olcu = DIK;
@@ -189,6 +191,8 @@ const Sahne = (() => {
     if (tahtaGrubu) { dunya.remove(tahtaGrubu); tahtaGrubu.traverse((n) => n.geometry?.dispose()); }
     tahtaGrubu = new THREE.Group();
     donenler = []; cevherler = {};
+    const kp = yigin(); // gece dükkânların önüne çakılan tahtalar
+    const kapat = (x, z) => { for (const [a, b] of [[4, '#c79a62'], [10.5, '#a97c48']]) kp.kutu(x - 13, UST + a, z, 26, 3.4, 1.4, 'odun', b); kp.kutu(x - 6, UST + 1, z + 1.2, 12, 8, 1, 'duz', '#c0271f').kutu(x - 4.5, UST + 4.2, z + 2, 9, 1.8, 0.6, 'duz', '#ffffff'); };
     kareler = tahta.map((_, i) => kareYeri(i));
     const y = yigin();
     tahta.forEach((tur, i) => {
@@ -213,11 +217,13 @@ const Sahne = (() => {
         y.kutu(k - 15, UST + 18, ark - 9, 30, 3, 9, 'tenteAltin').kutu(k - 15, UST + 16, ark, 30, 2, 2, 'tenteAltin');
         y.kutu(k - 11, UST + 9, ark - 2, 6, 4, 4, 'altinBlok').kutu(k + 6, UST + 9, ark - 2, 4, 3, 4, 'altinBlok');
         don(yigin().kabart(HARITA.elmas, RENK.elmas, -8, 0, -1, 2).bitir(), k + 1, UST + 9, ark + 2, 0.45);
+        kapat(k, ark + 5);
       } else if (tur === 'magaza') {
         const k = cx - 6;
         y.kutu(k - 11, UST, ark - 8, 22, 12, 12, 'tahta', '#ffe9c4').kutu(k - 3, UST, ark + 3.4, 6, 9, 1, 'odun').kutu(k + 1, UST + 4, ark + 4.2, 1, 1, 1, 'altinBlok');
         y.kutu(k + 5, UST + 4, ark + 3.4, 4, 5, 1, 'duz', '#8fd6ee').kutu(k - 9, UST + 4, ark + 3.4, 4, 5, 1, 'duz', '#8fd6ee');
         y.kutu(k - 13, UST + 12, ark - 10, 26, 3, 15, 'tente').kutu(k - 13, UST + 10, ark + 4, 26, 3, 3, 'tente');
+        kapat(k, ark + 7.5);
       } else if (tur === 'baslangic') {
         y.kutu(cx - 15, UST, ark + 4, 7, 2, 7, 'tas');
         don(yigin().kutu(-1, 0, -1, 2, 24, 2, 'odun').kutu(1, 13, -0.5, 6, 10, 1, 'bez', '#e33b32').kutu(7, 12, 0, 6, 10, 1, 'bez', '#c22d28').kutu(13, 13, -0.5, 5, 10, 1, 'bez', '#e33b32').bitir(), cx - 12, UST + 2, ark + 7, 0.95);
@@ -230,6 +236,8 @@ const Sahne = (() => {
     const [dx, dzz] = olcu.deste;
     y.kutu(dx - 13, 0, dzz - 17, 26, 2, 34, 'odun');
     tahtaGrubu.add(y.bitir());
+    kepenkler = kp.bitir(); kepenkler.visible = geceOldu;
+    tahtaGrubu.add(kepenkler);
     for (let k = 0; k < 6; k++) {
       const kart = kartKur();
       kart.position.set(dx + (k % 2) * 0.8, 2.8 + k * 1.6, dzz - (k % 3) * 0.7);
@@ -297,6 +305,167 @@ const Sahne = (() => {
     sagK.add(a);
   }
 
+  // ---- Zombi: eski bir madenci. Oyun boyunca ortada dolaşır, gece gözleri kızarır ve hızlanır. ----
+  let zombi, zombiGoz, kepenkler, isikGun, isikGunes, mesaleler = [];
+  let geceOldu = false, zombiYol = 40, zombiMesgul = false, kurban = -1; // kurban: zombinin yanında durduğu oyuncu, yoksa -1
+  function zombiKur() {
+    const [ten, koyuTen, bez, koyuBez] = ['#7fa35c', '#58763d', '#7a5a3c', '#4b3725'];
+    const bacak = (k) => yigin().kutu(-2.2, -7, -2.5, 4.4, 7, 5, 'bez', '#3d4657').kutu(-2, -7 - k, -2.3, 4, k + 0.5, 4.6, 'duz', ten).kutu(-2.2, -9, -2.7, 4.4, 2, 6.4, 'duz', koyuTen).bitir();
+    const kol = (k) => yigin().kutu(-1.6, -k, -2, 3.2, k, 4, 'bez', bez).kutu(-1.4, -12, -1.8, 2.8, 12 - k, 3.6, 'duz', ten).kutu(-1.6, -14, -2, 1, 2.4, 1, 'duz', '#e9e2c8').kutu(0.6, -14, -2, 1, 2.4, 1, 'duz', '#e9e2c8').kutu(-1.6, -13.6, 1, 1, 2, 1, 'duz', '#e9e2c8').bitir();
+    const [solB, sagB, solK, sagK] = [bacak(2), bacak(1), kol(6), kol(3)];
+    solB.position.set(-2.8, 9, 0); sagB.position.set(2.8, 9, 0);
+    solK.position.set(-7, 19, 0); sagK.position.set(7, 19, 0);
+    const govde = yigin().kutu(-5.4, 9, -3.2, 10.8, 11, 6.4, 'bez', bez).kutu(-5.5, 9, -3.3, 11, 1.6, 6.6, 'bez', koyuBez);
+    govde.kutu(0.4, 11, 3, 4, 6, 0.6, 'duz', '#2a1c16'); // yırtık gömlekten görünen kaburgalar
+    for (const yy of [11.6, 13.4, 15.2]) govde.kutu(0.6, yy, 3.4, 3.6, 0.9, 0.5, 'duz', '#e9e2c8');
+    const b = yigin().kutu(-5, 0, -4.5, 10, 9, 9, 'duz', ten).kutu(-5.1, 0.4, -4.7, 10.2, 7, 2, 'duz', koyuTen);
+    b.kutu(-4, 3.6, 4.1, 3.2, 3, 0.7, 'duz', '#1a1512').kutu(0.8, 3.6, 4.1, 3.2, 3, 0.7, 'duz', '#1a1512'); // göz çukurları
+    b.kutu(-3.2, 0.3, 4.1, 6.6, 2.4, 0.7, 'duz', '#1a1512').kutu(-2.6, 1.7, 4.6, 1.2, 1, 0.5, 'duz', '#e9e2c8').kutu(0.8, 1.7, 4.6, 1.2, 1, 0.5, 'duz', '#e9e2c8').kutu(-1, 0.3, 4.6, 1.2, 1, 0.5, 'duz', '#e9e2c8');
+    // Paslı, kırık baret: arkaya kaymış, alnı ve gözleri yukarıdan da görünsün
+    b.kutu(-5.6, 7, -5.8, 11.2, 3.4, 7.4, 'bez', '#857a63').kutu(-4, 10.4, -5, 5.4, 1.4, 5.4, 'bez', '#857a63').kutu(-6.2, 6.4, -6.4, 12.4, 1, 8.4, 'bez', '#5a5141').kutu(2, 9.5, -4, 2.6, 1.2, 4, 'duz', '#3b3226').kutu(-3, 9, 1.6, 2, 0.6, 2.6, 'duz', koyuTen).kutu(1.4, 9, 2, 1.6, 0.6, 1.6, 'duz', '#8f2f2a');
+    const kafa = b.bitir();
+    zombiGoz = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#d9d6b0' }));
+    const goz2 = new THREE.Mesh(zombiGoz.geometry, zombiGoz.material);
+    zombiGoz.position.set(-2.4, 5, 4.9); goz2.position.set(2.4, 5, 4.9);
+    kafa.add(zombiGoz, goz2);
+    kafa.position.y = 20;
+    zombi = grup(solB, sagB, solK, sagK, govde.bitir(), kafa);
+    zombi.userData = { solB, sagB, solK, sagK, kafa };
+    zombi.scale.setScalar(1.45);
+    dunya.add(zombi);
+  }
+  // Yol üstünde gidip gelirken bulunduğu yer: [x, z, yön]
+  function zombiYeri(yol) {
+    const p = olcu.zombi;
+    const boylar = p.slice(1).map((n, i) => Math.hypot(n[0] - p[i][0], n[1] - p[i][1]));
+    const tum = topla(boylar);
+    let u = yol % (tum * 2); const geri = u > tum;
+    if (geri) u = tum * 2 - u;
+    let i = 0;
+    while (i < boylar.length - 1 && u > boylar[i]) u -= boylar[i++];
+    const [dx, dz] = [(p[i + 1][0] - p[i][0]) / boylar[i], (p[i + 1][1] - p[i][1]) / boylar[i]];
+    return [p[i][0] + dx * u, p[i][1] + dz * u, geri ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz)];
+  }
+  const ZOMBI_BAS = -0.62; // başını kaldırır, yüzü yukarıdaki kameradan görünür
+  function zombiKoy() { // ortadaki yoluna ya da kurbanının yanına
+    const k = zombi.userData;
+    zombi.visible = kip === 'oyun';
+    zombi.rotation.set(-0.1, 0, 0); k.kafa.rotation.set(ZOMBI_BAS, 0, 0);
+    k.solB.rotation.x = k.sagB.rotation.x = 0; k.solK.rotation.x = -1.45; k.sagK.rotation.x = -1.25;
+    if (kurban >= 0) {
+      const p = piyonlar[kurban].position;
+      zombi.position.set(Math.max(p.x - 18, olcu === YATAY ? -130 : -88), UST, p.z + 4); zombi.rotation.y = 0.65;
+      return;
+    }
+    const [x, z] = zombiYeri(zombiYol);
+    zombi.position.set(x, 0, z); zombi.rotation.y = 0.3;
+  }
+  function zombiGez(s, dt) {
+    if (kurban >= 0 || zombiMesgul || !zombi.visible) return;
+    const k = zombi.userData;
+    const yuruyor = Math.sin(s * 0.5) > (geceOldu ? -0.85 : -0.35); // ara sıra durup bakınır
+    if (yuruyor) zombiYol += dt * (geceOldu ? 17 : 7);
+    const [x, z, yon] = zombiYeri(zombiYol);
+    zombi.position.set(x, 0, z);
+    const fark = (yuruyor ? Math.max(-0.95, Math.min(0.95, yon)) : 0) - zombi.rotation.y; // sırtını oyunculara dönmez
+    zombi.rotation.y += fark * Math.min(1, dt * 4);
+    const a = zombiYol * 0.32;
+    k.solB.rotation.x = yuruyor ? Math.sin(a) * 0.55 : 0; k.sagB.rotation.x = -k.solB.rotation.x;
+    zombi.rotation.z = Math.sin(a) * 0.07;
+    k.solK.rotation.x = -1.45 + Math.sin(s * 2.1) * 0.12; k.sagK.rotation.x = -1.25 + Math.sin(s * 1.7 + 1) * 0.14;
+    // Gece başı hep sırası gelen oyuncuya döner
+    const av = geceOldu && piyonlar[sonSira]?.position;
+    let bak = av ? Math.atan2(av.x - x, av.z - z) - zombi.rotation.y : Math.sin(s * 0.7) * 0.4;
+    bak = Math.max(-1 - zombi.rotation.y, Math.min(1 - zombi.rotation.y, Math.atan2(Math.sin(bak), Math.cos(bak))));
+    k.kafa.rotation.y += (bak - k.kafa.rotation.y) * Math.min(1, dt * 3);
+    k.kafa.rotation.z = Math.sin(s * 1.3) * 0.12;
+  }
+  const TOPRAK = ['#7a5230', '#5d3d22', '#6fae3f', '#93683f'];
+  const batCik = (cik, ms) => { // toprağa gömülür ya da topraktan çıkar
+    const { x, y, z } = zombi.position;
+    Ses.cal('toprak');
+    let n = 0;
+    return gecis(ms, (t) => {
+      zombi.position.y = y - 52 * (cik ? 1 - yumusak(t) : t * t);
+      if (t * 5 > n) { n++; kirinti(x, y + 3, z, TOPRAK, 9); }
+    });
+  };
+  // Kurbanın yanında topraktan fırlar ve saldırır
+  async function zombiSaldir(i) {
+    if (!calisiyor) return;
+    hepsiniBitir();
+    if (hareketsiz.matches) { kurban = i; zombiKoy(); boya(); return; }
+    kurban = i; // gezinmeyi durdur
+    const [x, z] = zombiYeri(zombiYol);
+    zombi.position.set(x, 0, z);
+    await batCik(false, 520);
+    zombiKoy();
+    isaretle(i);
+    const cikis = batCik(true, 750);
+    zombi.position.y = -60;
+    await cikis;
+    Ses.cal('zombi');
+    const p = piyonlar[i]; const k = zombi.userData; const [px, x0] = [p.position.x, zombi.position.x];
+    await gecis(380, () => {});
+    for (let v = 0; v < 3; v++) {
+      Ses.cal('vur');
+      kirinti(px, UST + 12, p.position.z + 4, ['#ffd23d', '#fff2a8', '#c98a12', '#d9302c'], 12);
+      await gecis(300, (t) => {
+        const g = Math.sin(t * Math.PI);
+        zombi.position.x = x0 + g * 6;
+        k.solK.rotation.x = -1.45 - g * 1.1; k.sagK.rotation.x = -1.25 - Math.sin(Math.min(1, t * 1.3) * Math.PI) * 1.2;
+        p.rotation.z = -g * 0.3; p.position.x = px + g * 2.5;
+      });
+    }
+    p.rotation.z = 0; p.position.x = px;
+  }
+  // Sabah: zombi toprağa girip ortadaki yoluna döner
+  async function zombiDon() {
+    if (!calisiyor || kurban < 0) return;
+    if (!hareketsiz.matches) await batCik(false, 480);
+    kurban = -1;
+    zombiKoy();
+    if (hareketsiz.matches) { boya(); return; }
+    zombiMesgul = true;
+    const cikis = batCik(true, 600);
+    zombi.position.y = -60;
+    await cikis;
+    zombiMesgul = false;
+  }
+
+  // ---- Gece ve gündüz ışığı ----
+  // [gökten gelen ışık, yerden yansıyan, gücü, güneş ya da ay, gücü, meşale gücü, bulut]
+  const ISIK = {
+    gunduz: ['#e8f4ff', '#b09a80', 2.1, '#fff0d0', 2.5, 0, '#ffffff'],
+    gece: ['#a3b5ff', '#4a5080', 1.6, '#b9c8ff', 1.15, 1, '#59648c'],
+  };
+  let isikDurum = 0; // 0 gündüz, 1 gece
+  function isikla(n) {
+    isikDurum = n;
+    const [A, B] = [ISIK.gunduz, ISIK.gece];
+    const renk = (h, k) => h.set(A[k]).lerp(new THREE.Color(B[k]), n);
+    const say = (k) => A[k] + (B[k] - A[k]) * n;
+    renk(isikGun.color, 0); renk(isikGun.groundColor, 1); isikGun.intensity = say(2);
+    renk(isikGunes.color, 3); isikGunes.intensity = say(4);
+    mesaleler.forEach((m) => { m.intensity = say(5) * 45; });
+    bulutlar.forEach((b) => b.children.forEach((c) => renk(c.material.color, 6)));
+    zombiGoz.material.color.set(n > 0.5 ? '#ff2a1a' : '#d9d6b0');
+    zombiGoz.parent.children.forEach((g) => g.scale.set(...(n > 0.5 ? [2.6, 2.2, 1.4] : [1.3, 1.3, 1])));
+  }
+  let isikGecis = false; // hava şu an kararıyor ya da aydınlanıyor
+  function geceYap(gece, hemen) {
+    if (!calisiyor) return;
+    const degisti = gece !== geceOldu;
+    geceOldu = gece;
+    kepenkler.visible = gece;
+    if (hemen) isikGecis = false;
+    if (hemen || (!degisti && !isikGecis)) { isikla(gece ? 1 : 0); return; }
+    if (!degisti) return;
+    const bas = isikDurum;
+    isikGecis = true;
+    gecis(1600, (t) => isikla(bas + ((gece ? 1 : 0) - bas) * t)).then(() => { isikGecis = false; });
+  }
+
   // Bir karede duran n oyuncudan sira'ncısının yeri
   function durak(kareNo, sira, n) {
     const { cx, cz, w } = kareler[kareNo];
@@ -325,7 +494,9 @@ const Sahne = (() => {
     const { cx, cz, w, d } = kareler[sonYerler[sira]];
     isaret.position.set(cx, UST, cz); isaret.scale.set(w / 32, 1, d / 32);
     ok.userData.p = piyonlar[sira];
+    okKoy(0);
   }
+  function okKoy(yukari) { const { position: k, scale } = ok.userData.p; ok.position.set(k.x, k.y + 30 * scale.x + 3 + yukari, k.z); }
   // Yürüyüş pozu: a = kol ve bacak açısı
   function poz(p, a) {
     const { solB, sagB, solK, sagK } = p.userData;
@@ -732,7 +903,7 @@ const Sahne = (() => {
     donenler.forEach((n) => { n.rotation.y = Math.sin(s * 1.2 + n.userData.faz) * 0.7; n.position.y = n.userData.y + Math.sin(s * 2 + n.userData.faz) * 1.2; });
     alevler.forEach((a, i) => { const b = 1 + Math.sin(s * 11 + i * 2) * 0.18; a.scale.set(b, 1 + Math.sin(s * 9 + i) * 0.25, b); });
     bulutlar.forEach((b, i) => { b.position.x = b.userData.x + Math.sin(s * 0.06 + i) * 40; });
-    if (ok.visible) { const p = ok.userData.p; ok.position.set(p.position.x, p.position.y + 30 * p.scale.x + 3 + Math.abs(Math.sin(s * 3.5)) * 4, p.position.z); }
+    if (ok.visible) { okKoy(Math.abs(Math.sin(s * 3.5)) * 4); }
     if (kip === 'giris') {
       vagon.position.z = 6 + Math.sin(s * 0.5) * 14; // tünelden çıkıp girer
       piyonlar.forEach((p, i) => {
@@ -768,7 +939,7 @@ const Sahne = (() => {
         isik.material.opacity = 0.5 + Math.sin(s * 4.8) * 0.25;
       }
       satici.userData.kafa.rotation.y = Math.sin(s * 0.9) * 0.3; satici.userData.solK.rotation.x = Math.min(0, Math.sin(s * 1.1)) * 1.2;
-    } else vagon.position.z = olcu.vagon + Math.sin(s * 0.4) * 5;
+    } else { vagon.position.z = olcu.vagon + Math.sin(s * 0.4) * 5; zombiGez(s, dt); }
     piyonlar.forEach((p) => { p.userData.kafa.rotation.y = Math.sin(s * 0.8 + p.userData.faz * 2) * 0.25; });
 
     kirintilar = kirintilar.filter((k) => (k.omur -= dt) > 0);
@@ -796,6 +967,7 @@ const Sahne = (() => {
     if (adaOlcu !== olcu) adaKur();
     tahtaKur(tahta, kip === 'giris');
     vagon.position.z = olcu.vagon;
+    mesaleler.forEach((m, i) => m.position.set(i ? 21 : -22, 24, olcu.dagZ + 8));
     sonYon = null;
   }
   // Yarım kalan hareketleri son haline getirir
@@ -808,6 +980,7 @@ const Sahne = (() => {
       dunyaKur(sonTahta);
       zarlariKoy(sonZar);
       piyonlariYerlestir(sonYerler, sonBatan, sonSira);
+      zombiKoy();
       etiketleriKur();
     }
     if (kip === 'dukkan' && odaSec() !== odaOlcu) { hepsiniBitir(); odaOlcu = odaSec(); odaKur(); }
@@ -831,16 +1004,21 @@ const Sahne = (() => {
     doku.magFilter = doku.minFilter = THREE.NearestFilter;
     doku.colorSpace = THREE.SRGBColorSpace;
     malzeme = new THREE.MeshLambertMaterial({ map: doku, vertexColors: true });
-    dunya.add(new THREE.HemisphereLight('#e8f4ff', '#b09a80', 2.1));
-    const gunes = new THREE.DirectionalLight('#fff0d0', 2.5);
+    isikGun = new THREE.HemisphereLight();
+    dunya.add(isikGun);
+    const gunes = new THREE.DirectionalLight();
+    isikGunes = gunes;
     gunes.position.set(-110, 230, 150);
     gunes.castShadow = true;
     gunes.shadow.mapSize.set(2048, 2048);
     Object.assign(gunes.shadow.camera, { left: -170, right: 170, top: 170, bottom: -170, near: 20, far: 620 });
     gunes.shadow.normalBias = 0.6;
     dunya.add(gunes);
+    mesaleler = [-22, 21].map(() => new THREE.PointLight('#ffb347', 0, 110, 1));
+    dunya.add(...mesaleler);
     vagonVeBulutlar();
     torenKur();
+    zombiKur();
 
     const cerceve = yigin();
     for (const [x, z, w, d] of [[-16, -16, 32, 2], [-16, 14, 32, 2], [-16, -14, 2, 28], [14, -14, 2, 28]]) cerceve.kutu(x, -0.5, z, w, 1.2, d, 'duz', '#fff04a');
@@ -884,6 +1062,8 @@ const Sahne = (() => {
     vitrin = null; urunDugmeleri = {};
     piyonlar.forEach((p) => dunya.remove(p));
     piyonlar = gorunusler.map((g, i) => piyonKur(i, g));
+    kurban = -1; zombiMesgul = false; zombiKoy();
+    if (kip !== 'oyun') geceYap(false, true);
     zarlariKoy(kip === 'giris' ? [6, 5] : [6]);
     cekilen.visible = false;
     if (kip === 'dukkan') { odaOlcu = odaSec(); odaKur(); }
@@ -920,8 +1100,11 @@ const Sahne = (() => {
 
   return {
     dans: (saat) => { dansSaati = saat; }, // giriş sayfasındaki madenciler şarkıyla dans eder
-    goster, vitrinKur, kazmaGetir, kutuAc, etiketle, kursuyeCik, odulVer, yuru, kaz, kartCek, zarlariKoy, zarYuvarla,
-    yerlestir: (...a) => { if (calisiyor) { piyonlariYerlestir(...a); if (hareketsiz.matches) { const p = ok.userData.p; if (p) ok.position.set(p.position.x, p.position.y + 30 * p.scale.x + 3, p.position.z); boya(); } } },
+    goster, vitrinKur, kazmaGetir, kutuAc, etiketle, zombiSaldir, zombiDon, kursuyeCik,
+    gece: geceYap,
+    // Sayfa saldırı sırasında yenilendiyse zombi kurbanın yanında dursun
+    zombiYaninda: (i) => { if (calisiyor && kurban !== i) { kurban = i; zombiKoy(); boya(); } }, odulVer, yuru, kaz, kartCek, zarlariKoy, zarYuvarla,
+    yerlestir: (...a) => { if (calisiyor) { piyonlariYerlestir(...a); if (hareketsiz.matches) { boya(); } } },
     aletler: (seviyeler) => { if (calisiyor) seviyeler.forEach((s, i) => aletVer(piyonlar[i], KAZMA_SIRASI[s])); },
   };
 })();

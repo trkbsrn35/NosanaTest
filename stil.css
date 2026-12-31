@@ -37,6 +37,7 @@ header h2 { font-size: clamp(30px, 4vw, 40px); text-shadow: 3px 3px 0 #0008; }
 main { display: grid; gap: 12px; }
 .sesdugme { padding: 6px 10px; min-width: 50px; display: grid; place-items: center; } #yardim { font-size: 34px; padding: 0; } .sesdugme .px { width: 28px; }
 #giris .sesdugme, #toren .sesdugme { position: absolute; right: 14px; top: 14px; z-index: 1; }
+#giris .sesdugme { top: auto; bottom: 14px; } /* oyunun adına binmesin */
 #tahta { position: relative; overflow: hidden; height: min(calc((100vw - 16px) * 1.09), 100vh); align-self: start; background: linear-gradient(#58a7ea, #c4e7fb); }
 #etiketler { position: absolute; inset: 3px; pointer-events: none; }
 #etiketler div { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: .8; color: #fff; text-shadow: 2px 0 #17110d, -2px 0 #17110d, 0 2px #17110d, 0 -2px #17110d, 2px 2px #17110d, -2px 2px #17110d, 2px -2px #17110d, -2px -2px #17110d; }
@@ -168,9 +169,19 @@ input { font: inherit; min-height: 46px; width: 100%; padding: 6px 12px; border-
   #at { min-height: 44px; padding: 4px 14px; }
   #bitir { font-size: 19px; padding: 4px 9px; white-space: nowrap; } .sesdugme { min-width: 44px; padding: 4px 7px; }
   header { padding-inline: 8px; gap: 6px; } header h2 { font-size: 25px; } header > div { gap: 5px; }
-  #giris .sesdugme { top: auto; bottom: 14px; } #toren .sesdugme { top: auto; right: 10px; bottom: 136px; }
+  #toren .sesdugme { top: auto; right: 10px; bottom: 136px; }
   #kapak button { font-size: 27px; min-height: 54px; padding: 8px 18px; } #kapak #bonus { gap: 8px; padding-inline: 14px; } #bonus .px { width: 26px; }
   dialog { padding: 14px; }
 }
 @media (max-width: 440px) { #merdiven li { gap: 7px; grid-template-columns: 28px 1fr auto 8em; } }
-@media (max-height: 480px) { #giris .sesdugme { top: auto; bottom: 14px; } } /* yan tutulan telefonda oyunun adına binmesin */
+
+/* ---- Gece ve gündüz ---- */
+#tahta::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s; background:
+  linear-gradient(#e6ecff, #e6ecff) 93% 14px / 30px 30px no-repeat,
+  radial-gradient(#fff 1.4px, #0000 2px) 0 0 / 97px 71px, radial-gradient(#bcd0ff 1px, #0000 1.6px) 40px 30px / 61px 53px, linear-gradient(#0a1030, #2b2f63); }
+#tahta.gece::before { opacity: 1; }
+#etiketler em { font-style: normal; color: #ff9d92; }
+.zaman { justify-self: start; display: flex; gap: 2px; padding: 3px; background: #2b2f63; } .zaman span { padding: 2px; opacity: .45; } .zaman .simdi { opacity: 1; background: #0a1030; outline: 2px solid var(--sari); } .zaman .px { width: 18px; display: block; }
+.mesajlar .gece { color: #2b2f8f; }
+.para.borclu { color: #ff8f85; }
+@media (prefers-reduced-motion: reduce) { #tahta::before { transition: none; } }

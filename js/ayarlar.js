@@ -10,6 +10,10 @@ const AYARLAR = {
   // Kazanan kürsüye çıkarken çalan bölüm; baslangic: şarkının kaçıncı saniyesinden kesildiği
   nakarat: { dosya: 'muzik/nakarat.mp3', baslangic: 80.62 },
   zarSayisi: 1,
+  // Gece ve gündüz: herkes birer kez oynayınca 1 tur olur
+  gunduzTuru: { az: 3, cok: 2 }, // kaç tur gündüz: 2-4 kişi (az), 5-6 kişi (cok)
+  geceTuru: 1,                   // kaç tur gece (0 = hiç gece olmasın)
+  zombiZarari: 100,              // zombinin sabaha karşı birinden aldığı para
   kutuFiyati: 50,       // mağazadaki şans kutusu
   kazmaDegerOrani: 0.5, // kazmalar satılmaz; oyun sonunda zenginliğe fiyatının yarısı sayılır
   finalMadenKati: 2,    // oyun bitince elde kalan madenler kaç kat değerli sayılsın
@@ -69,6 +73,7 @@ const AYARLAR = {
   // Oyun sonundaki tören. Yalnızca eğlence: puanı değiştirmez.
   // say: motorun tuttuğu sayaç (motor.js, bosSayac); {n} yerine o sayı yazılır
   oduller: [
+    { say: 'zombi', ad: 'Zombinin Gözdesi', metin: '{n} kez zombiye yakalandı' },
     { say: 'kazilan', ad: 'Kazma Canavarı', metin: '{n} maden kazdı' },
     { say: 'ceza', ad: 'Şanssız Madenci', metin: '{n} ceza kartı çekti' },
     { say: 'odul', ad: 'Şans Yıldızı', metin: '{n} ödül kartı çekti' },

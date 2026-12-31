@@ -76,6 +76,18 @@ const Ses = (() => {
     polis: (c, o, t) => { for (let i = 0; i < 4; i++) ton(c, o, { f: i % 2 ? 880 : 640, f2: i % 2 ? 640 : 880, t: t + i * 0.2, sure: 0.21, ses: 0.12 }); },
     sira: (c, o, t) => ezgi(c, o, t, [69, 74], 0.09, { tur: 'triangle', ses: 0.24 }),
     pes: (c, o, t) => ton(c, o, { f: 420, f2: 130, t, sure: 0.4, ses: 0.24 }),
+    // Zombi hırıltısı: boğuk, titrek ve kayan bir ses
+    zombi: (c, o, t) => {
+      for (const [f, f2, a, sure] of [[190, 120, 0, 0.5], [150, 210, 0.42, 0.35], [205, 85, 0.72, 0.8]]) {
+        ton(c, o, { f, f2, tur: 'sawtooth', t: t + a, sure, ses: 0.26 }); ton(c, o, { f: f * 1.06, f2: f2 * 1.09, tur: 'square', t: t + a, sure, ses: 0.12 });
+      }
+      for (let i = 0; i < 18; i++) hisirti(c, o, { f: 420 + (i % 3) * 130, q: 3, t: t + i * 0.08, sure: 0.05, ses: 0.4 });
+    },
+    uzakZombi: (c, o, t) => { ton(c, o, { f: 165, f2: 110, tur: 'sawtooth', t, sure: 0.7, ses: 0.11 }); ton(c, o, { f: 174, f2: 119, tur: 'square', t: t + 0.05, sure: 0.6, ses: 0.04 }); for (let i = 0; i < 7; i++) hisirti(c, o, { f: 480, q: 4, t: t + i * 0.09, sure: 0.05, ses: 0.14 }); },
+    toprak: (c, o, t) => { for (let i = 0; i < 9; i++) hisirti(c, o, { f: 700 - i * 45, q: 1.2, t: t + i * 0.05, sure: 0.07, ses: 0.4 }); },
+    // Kurt uluması ve sabah horozu
+    gece: (c, o, t) => { for (const [a, k] of [[0, 1], [1.05, 1.26]]) { ton(c, o, { f: 300 * k, f2: 560 * k, tur: 'triangle', t: t + a, sure: 0.5, ses: 0.24 }); ton(c, o, { f: 560 * k, f2: 380 * k, tur: 'triangle', t: t + a + 0.32, sure: 0.85, ses: 0.24 }); } },
+    sabah: (c, o, t) => { for (const [f, f2, a, sure] of [[620, 780, 0, 0.12], [780, 980, 0.15, 0.12], [900, 1180, 0.32, 0.22], [1180, 640, 0.52, 0.5]]) { ton(c, o, { f, f2, t: t + a, sure, ses: 0.12 }); ton(c, o, { f: f / 2, f2: f2 / 2, tur: 'triangle', t: t + a, sure, ses: 0.2 }); } },
     trampet: (c, o, t) => { for (let i = 0; i < 34; i++) hisirti(c, o, { f: 900 + (i % 2) * 250, q: 1.5, t: t + i * 0.05, sure: 0.045, ses: 0.1 + i * 0.008 }); },
     alkis: (c, o, t) => { for (let i = 0; i < 46; i++) hisirti(c, o, { f: 1300 + Math.random() * 1500, q: 1.2, t: t + 0.1 + Math.random() * 1.5, sure: 0.035, ses: 0.16 }); ezgi(c, o, t, [67, 72, 76, 79], 0.09); },
     kazandi: (c, o, t) => {

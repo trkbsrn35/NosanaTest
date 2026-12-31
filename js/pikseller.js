@@ -76,6 +76,9 @@ const Cizim = (() => {
     durdur: ['............', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '..www..www..', '............'],
     firca: ['.........kk.', '........kkk.', '.......kkk..', '......kkk...', '.....kkk....', '....wkk.....', '...www......', '..rrww......', '.rrrr.......', '.rrrr.......', 'rrrr........', 'rr..........'],
     kalem: ['.........ww.', '........wwww', '.......w.www', '......www.w.', '.....wwwww..', '....wwwww...', '...wwwww....', '..wwwww.....', '.w.www......', '.ww.w.......', 'wwww........', 'www.........'],
+    gunes: ['.....yy.....', '.y...yy...y.', '..y......y..', '....yyyy....', '...yyyyyy...', 'yy.yyyyyy.yy', 'yy.yyyyyy.yy', '...yyyyyy...', '....yyyy....', '..y......y..', '.y...yy...y.', '.....yy.....'],
+    ay: ['....aaaa....', '..aaaaa.....', '.aaaaa......', '.aaaa.......', 'aaaaa.......', 'aaaaa.......', 'aaaaa.......', 'aaaaaa.....a', '.aaaaaa..aaa', '.aaaaaaaaaa.', '..aaaaaaaa..', '....aaaa....'],
+    zombi: ['..hhhhhhhh..', '.hhhhkhhhhh.', '.hhhhhkhhhh.', 'hhhhhhhhhhhh', '..gggggggg..', '.grrggggrrg.', '.grrggggrrg.', '.gggGggGggg.', '..ggkkkkgg..', '..gkwkkwkg..', '...gggggg...', '....gGGg....'],
     ev: ['.....rr.....', '....rrrr....', '...rrrrrr...', '..rrrrrrrr..', '.rrrrrrrrrr.', 'rrrrrrrrrrrr', '.wwwwwwwwww.', '.ww..wwwwww.', '.ww..ww..ww.', '.wwwwww..ww.', '.wwwwww..ww.', '.wwwwww..ww.'],
     bayrak: ['.k..........', '.kwwww...ww.', '.kwwwwwwwww.', '.kwwwwwwwww.', '.kwwwwwwwww.', '.kwwwwwwwww.', '.kww..wwwww.', '.k......www.', '.k..........', '.k..........', '.k..........', '.k..........'],
     kupa: ['.yyyyyyyyy.', 'yyYyyyyyoyy', 'y.Yyyyyyo.y', 'y.Yyyyyyo.y', '.yYyyyyyoy.', '...yyyyo...', '....yyo....', '.....y.....', '.....y.....', '...ooooo...', '...ooooo...'],
@@ -240,7 +243,7 @@ const Cizim = (() => {
   const maden = (m) => img(kaydet(m, 16, 16, (p) => haritala(p, HARITA[m === 'elmas' ? 'elmas' : 'maden'], RENK[m])));
   const kazma = (k) => img(kaydet(`kazma-${k}`, 16, 16, (p) => haritala(p, HARITA.kazma, { ...RENK[k], ...SAP })));
   const kare = (t) => img(dokuUrl({ sans: 'kart', kutu: 'sandik' }[t]));
-  const simge = (ad) => img(kaydet(`simge-${ad}`, 12, 12, (p) => haritala(p, HARITA[ad], { w: '#ffffff', r: '#ff6b5e', k: '#c79a62' })));
+  const simge = (ad) => img(kaydet(`simge-${ad}`, 12, 12, (p) => haritala(p, HARITA[ad], { w: '#ffffff', r: '#ff6b5e', k: ad === 'zombi' ? '#1a1512' : '#c79a62', y: '#ffd23d', a: '#cfdcff', g: '#7fa35c', G: '#58763d', h: '#6d6455' })));
   const ses = (acik) => img(kaydet(`ses-${acik}`, 12, 12, (p) => haritala(p, HARITA[acik ? 'hoparlor' : 'sessiz'], { w: '#ffffff', r: '#ff6b5e' })));
   const zar = (n, renk = 0) => img(dokuUrl(`zar${n}-${renk}`, 15, 15), `Zar: ${n}`);
   // yuz: hangi karakter, renk: baret ve tulum rengi

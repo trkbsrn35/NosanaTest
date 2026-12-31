@@ -16,15 +16,24 @@ const Motor = (() => {
   const eldekiMadenler = (d, o) => Object.keys(o.madenler).filter((m) => o.madenler[m] > 0)
     .sort((a, b) => d.ayar.madenler[a].deger - d.ayar.madenler[b].deger);
 
+  // Kaçıncı turdayız? Önce gündüz turları, sonra gece turu gelir ve baştan başlar.
+  const gunduzler = (d) => d.ayar.gunduzTuru[d.oyuncular.length >= 5 ? 'cok' : 'az'];
+  function zaman(d) {
+    const [gunduz, gece] = [gunduzler(d), d.ayar.geceTuru];
+    const n = d.tur % Math.max(1, gunduz + gece);
+    return { gunduz, gece, n, geceMi: gece > 0 && n >= gunduz, sonGece: gece > 0 && n === gunduz + gece - 1 };
+  }
+  const geceMi = (d) => zaman(d).geceMi;
+
   // onemsiz: yalnızca "Neler oldu?" listesinde görünür, paneli doldurmaz
   function yaz(d, tur, metin, ek) {
     d.mesajlar.push({ tur, metin, ...ek });
-    d.gunluk.push({ oyuncu: d.sira, metin });
+    d.gunluk.push({ oyuncu: ek?.kim === undefined ? d.sira : ek.kim, metin }); // kim: sırası gelenden başka biri, ya da null (hiç kimse)
     if (d.gunluk.length > 60) d.gunluk.shift();
   }
 
   // Tören ödülleri için sayaçlar
-  const bosSayac = () => ({ kazilan: 0, kazamadi: 0, adim: 0, alti: 0, bir: 0, odul: 0, ceza: 0, alinan: 0, verilen: 0, satis: 0, harcama: 0, beklenen: 0, bos: 0 });
+  const bosSayac = () => ({ kazilan: 0, kazamadi: 0, adim: 0, alti: 0, bir: 0, odul: 0, ceza: 0, alinan: 0, verilen: 0, satis: 0, harcama: 0, beklenen: 0, bos: 0, zombi: 0 });
   const zarSay = (o, z) => { if (z === 6) o.sayac.alti++; if (z === 1) o.sayac.bir++; };
 
   function yeniOyun(isimler, ayar) {
@@ -37,7 +46,9 @@ const Motor = (() => {
       })),
       sira: 0,
       hamle: 1,
-      asama: 'zar', // 'zar' -> ('kartzar') -> ('ceza') -> ('hedef') -> 'karar' -> sıra değişir ... -> 'bitti'
+      tur: 0,         // herkes birer kez oynayınca artar; gece ve gündüzü belirler
+      saldiri: null,  // 'zombi' aşamasında: { kurban, sor } — sor: kurtul kartını kullanacak mı?
+      asama: 'zar', // 'zar' -> ('kartzar') -> ('ceza') -> ('hedef') -> 'karar' -> (gece sonunda 'zombi') -> sıra değişir ... -> 'bitti'
       deste: [],    // çekilmeyi bekleyen kartlar
       bekleyen: null, // 'ceza' aşamasında: kabul edilecek ya da kurtulunacak ceza; 'kartzar' aşamasında: zar bekleyen kartın id'si
       hedef: null,    // 'hedef' aşamasında: { etki, donus } — oyuncu birini seçince etki uygulanır
@@ -399,6 +410,7 @@ const Motor = (() => {
         yaz(d, 'notr', `${maden.ad} kazamadı: ${gereken.ad} gerekiyor.`);
       }
     } else if (tur === 'sans') kartCek(d, rnd, yol);
+    else if (['kuyumcu', 'magaza'].includes(tur) && geceMi(d)) yaz(d, 'notr', `${d.ayar.kareAdlari[tur]} gece kapalı.`);
     else if (tur === 'kuyumcu') yaz(d, 'notr', 'Kuyumcuya geldi.', { onemsiz: true });
     else if (tur === 'magaza') yaz(d, 'notr', 'Mağazaya geldi.', { onemsiz: true });
     else if (tur === 'baslangic') yaz(d, 'notr', 'Başlangıçta durdu.', { onemsiz: true });
@@ -424,7 +436,8 @@ const Motor = (() => {
     return yol;
   }
 
-  const burada = (d, tur) => d.asama === 'karar' && kare(d) === tur && !siradaki(d).batti;
+  // Dükkânda mı? Gece dükkânlar kapalıdır.
+  const burada = (d, tur) => !geceMi(d) && d.asama === 'karar' && kare(d) === tur && !siradaki(d).batti;
 
   const magazada = (d) => burada(d, 'magaza');
 
@@ -468,10 +481,26 @@ const Motor = (() => {
     return true;
   }
 
-  function sirayiBitir(d) {
+  function sirayiBitir(d, rnd = Math.random) {
     if (d.asama !== 'karar') return false;
     d.mesajlar = [];
+    siraGecir(d, rnd);
+    return true;
+  }
+
+  function siraGecir(d, rnd, saldirdi = false) {
     for (;;) {
+      if (d.sira === d.oyuncular.length - 1) { // tur bitti
+        if (zaman(d).sonGece && !saldirdi) { // sabah olmadan hemen önce
+          zombiSaldir(d, rnd);
+          return;
+        }
+        saldirdi = false;
+        const once = geceMi(d);
+        d.tur++;
+        if (geceMi(d) && !once) yaz(d, 'gece', 'Gece oldu! Dükkânlar kapandı, zombi avda.', { kim: null });
+        else if (once && !geceMi(d)) yaz(d, 'notr', 'Sabah oldu, dükkânlar açıldı.', { kim: null, onemsiz: true });
+      }
       d.sira = (d.sira + 1) % d.oyuncular.length;
       const o = siradaki(d);
       if (o.batti) continue;
@@ -482,6 +511,65 @@ const Motor = (() => {
     }
     d.hamle++;
     d.asama = 'zar';
+  }
+
+  // ---- Zombi ----
+  function zombiSaldir(d, rnd) {
+    const kurban = sec(d.oyuncular.map((_, i) => i).filter((i) => !d.oyuncular[i].batti), rnd);
+    const o = d.oyuncular[kurban];
+    o.sayac.zombi++;
+    d.asama = 'zombi';
+    d.saldiri = { kurban, sor: Boolean(eldeKart(o, 'kurtul')) };
+    if (!d.saldiri.sor) zombiOde(d);
+  }
+
+  // Zombiye verilecek madenler: tutarı aşmadan ona en çok yaklaşan seçim, eşitse ucuzlar.
+  // Tutardan pahalı maden verilmez, oyuncuda kalır.
+  function zombiMadenleri(d, o, tutar) {
+    const secimler = new Map([[0, []]]); // toplam değer -> verilen madenler
+    for (const m of eldekiMadenler(d, o)) {
+      const { deger } = d.ayar.madenler[m];
+      if (!(deger > 0)) continue;
+      for (let n = Math.min(o.madenler[m], Math.floor(tutar / deger)); n > 0; n--) {
+        for (const [t, l] of [...secimler]) if (t + deger <= tutar && !secimler.has(t + deger)) secimler.set(t + deger, [...l, m]);
+      }
+    }
+    const enCok = Math.max(...secimler.keys());
+    return [enCok, secimler.get(enCok)];
+  }
+
+  // Önce para, yetmezse madenler, yine yetmezse para eksiye düşer (zombi kimseyi batırmaz)
+  function zombiOde(d) {
+    const { kurban } = d.saldiri;
+    const o = d.oyuncular[kurban];
+    const zarar = d.ayar.zombiZarari;
+    const nakit = Math.max(0, Math.min(o.para, zarar));
+    const [degeri, madenler] = zombiMadenleri(d, o, zarar - nakit);
+    const borc = zarar - nakit - degeri;
+    o.para -= nakit + borc;
+    for (const m of madenler) o.madenler[m]--;
+    const kapilan = [...(nakit ? [`${nakit} lira`] : []), ...[...new Set(madenler)].map((m) => `${madenler.filter((x) => x === m).length} ${d.ayar.madenler[m].ad}`)];
+    if (kapilan.length) yaz(d, 'kotu', `Zombi ${kapilan.join(' ve ')} kaptı.`, { kim: kurban });
+    if (borc) yaz(d, 'kotu', `${borc} lira borçlandı.`, { kim: kurban });
+  }
+
+  // Elinde "Cezadan kurtul" kartı olan kurban seçer
+  function zombiKarari(d, kurtul) {
+    if (d.asama !== 'zombi' || !d.saldiri.sor) return false;
+    d.saldiri.sor = false;
+    if (kurtul) {
+      kartBirak(d.oyuncular[d.saldiri.kurban], 'kurtul');
+      yaz(d, 'iyi', 'Cezadan kurtul kartıyla zombiden kaçtı!', { kim: d.saldiri.kurban });
+    } else zombiOde(d);
+    return true;
+  }
+
+  // Zombi gider, sabah olur, sıra ilk oyuncuya geçer
+  function sabahOlsun(d, rnd = Math.random) {
+    if (d.asama !== 'zombi' || d.saldiri.sor) return false;
+    d.mesajlar = [];
+    d.saldiri = null;
+    siraGecir(d, rnd, true);
     return true;
   }
 
@@ -495,6 +583,7 @@ const Motor = (() => {
 
   return {
     yeniOyun, zarAt, kartZari, madenSat, kazmaAl, kutuAl, magazada, sirayiBitir, pesEt, oyunuBitir, siralama, odulleriSec, bosSayac, cezaKarari, kartKullan,
+    zombiKarari, sabahOlsun, zaman, geceMi,
     kartKullanilabilir, kartBul, hedefler, hedefSec, hedefVazgec,
     siradaki, kare, seviye, zenginlik, kazmaAlinabilir,
   };

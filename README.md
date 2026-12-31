@@ -25,6 +25,19 @@ internetten yüklendiği için bağlantı gerekir.
 Soru işareti karelerinde çekilen 15 kart (9 ödül, 5 ceza, 1 "ya ödül ya ceza") elle yazılan kartlardan alındı.
 Yeni kart eklemek için `js/ayarlar.js` içindeki `kartlar` listesine bir satır ekle.
 
+## Mağazalar
+
+Tahtada 3 mağaza var (eski boş karelerin yerinde de). Mağazaya gelen oyuncu içeri girer ve parlayan ürüne basıp satın alır.
+
+## Gece, gündüz ve zombi
+
+- Herkes birer kez oynayınca 1 tur olur. 2-4 kişide 3 tur gündüz 1 tur gece, 5-6 kişide 2 tur gündüz 1 tur gece.
+- Gece kuyumcular ve mağazalar kapalıdır; mağazanın içine girilmez.
+- Zombi oyun boyunca ortada gezer. Sabah olmadan hemen önce rastgele bir oyuncuya saldırır ve 100 lira ister.
+- Önce para gider, eksik kalan madenle tamamlanır (en ucuzundan). Eksik kalandan pahalı maden alınmaz; ödenemeyen kısım borç olur (para eksiye düşer).
+- "Cezadan kurtul" kartı zombiden de kurtarır.
+- Sayılar yeni oyun penceresindeki "Fiyatlar ve diğer ayarlar"dan ya da `js/ayarlar.js` içinden değişir (`gunduzTuru`, `geceTuru`, `zombiZarari`).
+
 ## Henüz kesinleşmeyenler
 
 - Polis ve Dolandırıcı kartlarının üstünde açıklama yok. Varsayım: Dolandırıcı seçilen kişinin en değerli madenini alır;
