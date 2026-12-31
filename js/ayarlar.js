@@ -33,10 +33,10 @@ const AYARLAR = {
 
   // 20 kare, çizilen tahtadaki gibi: sol alttaki Başlangıç'tan yukarı çıkıp saat yönünde döner.
   tahta: [
-    'baslangic', 'komur', 'bakir', 'komur', 'bos', 'altin', // sol kenar
+    'baslangic', 'komur', 'bakir', 'komur', 'magaza', 'altin', // sol kenar
     'sans', 'komur', 'kuyumcu', 'sans',                     // üst kenar
     'bor', 'komur', 'bakir', 'magaza', 'sans', 'bakir',     // sağ kenar
-    'bos', 'sans', 'kuyumcu', 'elmas',                      // alt kenar
+    'magaza', 'sans', 'kuyumcu', 'elmas',                   // alt kenar
   ],
 
   kareAdlari: {

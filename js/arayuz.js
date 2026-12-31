@@ -8,7 +8,7 @@
   const sakla = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* kayıt kapalıysa oyun yine çalışır */ } };
 
   let d;
-  let acikEkran = 'giris'; // açık olan ekran: 'giris', 'oyun' ya da 'toren'
+  let acikEkran = 'giris'; // açık olan ekran: 'giris', 'oyun', 'dukkan' ya da 'toren'
   let hareketli = false; // piyon yürürken düğmeler kapalı
   const yerler = [];     // piyonların ekrandaki yeri (yürürken motordan geride kalır)
 
@@ -100,9 +100,7 @@
       ic = satis.join('') || '<p>Satacak madenin yok.</p>';
     }
     if (tur === 'magaza') {
-      const k = Object.keys(d.ayar.kazmalar).find((x) => d.ayar.kazmalar[x].seviye === Motor.seviye(d, o) + 1); // yalnızca bir üst seviye
-      ic = (k && !d.kazmaAlindi ? dugme(`data-al="${k}"`, Cizim.kazma(k), d.ayar.kazmalar[k].ad, d.ayar.kazmalar[k].fiyat, Motor.kazmaAlinabilir(d, k)) : '')
-        + dugme('data-kutu', Cizim.kare('kutu'), 'Şans kutusu', d.ayar.kutuFiyati, !d.kutuAlindi && o.para >= d.ayar.kutuFiyati);
+      ic = '<button data-gir>Mağazaya gir</button>'; // alışveriş mağazanın içinde yapılır
     }
     $('#panel').innerHTML = `<h2>${piyon(d.sira)}${esc(o.ad)}: ${kareAdi(tur)}</h2>${olanlar}${ic}${kartlar}<button class="${ic.includes('data-hepsi') ? 'sade' : 'ana'}" data-bitir>Sırayı bitir</button>`;
   }
@@ -168,6 +166,78 @@
     hareketli = false;
     ciz();
     if (d.asama === 'bitti') torenAc();
+    else if (yol.length && Motor.magazada(d)) { // biraz durup içeri girer
+      hareketli = true;
+      await bekle(450);
+      hareketli = false;
+      if (acikEkran === 'oyun' && Motor.magazada(d)) dukkanAc();
+    }
+  }
+
+  // ---- Mağazanın içi: bütün ürünler raflarda durur, yalnızca alınabilenler parlar ve tıklanır ----
+  function urunListesi() {
+    const o = Motor.siradaki(d);
+    const sv = Motor.seviye(d, o);
+    const eksik = (fiyat) => (o.para < fiyat ? 'Paran yetmiyor' : '');
+    const kazmalar = Object.keys(d.ayar.kazmalar).map((k) => {
+      const { ad, fiyat, seviye } = d.ayar.kazmalar[k];
+      const onceki = Object.values(d.ayar.kazmalar).find((x) => x.seviye === seviye - 1);
+      const var_ = seviye <= sv;
+      return { k, ad, fiyat, simge: Cizim.kazma(k), var_, acik: Motor.kazmaAlinabilir(d, k),
+        neden: var_ ? 'Sende var' : seviye > sv + 1 ? `Önce ${onceki.ad.replace(' kazma', '').toLocaleLowerCase('tr')}` : d.kazmaAlindi ? 'Gelecek sefere' : eksik(fiyat) };
+    });
+    const f = d.ayar.kutuFiyati;
+    return [...kazmalar, { k: 'kutu', ad: 'Şans kutusu', fiyat: f, simge: Cizim.kare('kutu'), acik: !d.kutuAlindi && o.para >= f, neden: d.kutuAlindi ? 'Gelecek sefere' : eksik(f) }];
+  }
+  function dukkanCiz(soz) {
+    const o = Motor.siradaki(d);
+    const liste = urunListesi();
+    $('#dukkanAd').innerHTML = `${piyon(d.sira)}<span>${esc(o.ad)}</span>`;
+    const para = $('#dukkanPara');
+    const yazi = `${o.para} lira`;
+    if (para.textContent && para.textContent !== yazi && soz) { para.classList.remove('degisti'); void para.offsetWidth; para.classList.add('degisti'); }
+    para.textContent = yazi;
+    $('#urunler').innerHTML = liste.map(({ k, ad, fiyat, simge, var_, acik, neden }) =>
+      `<button class="urun ${acik ? 'alinir' : ''} ${var_ ? 'var' : ''}" data-urun="${k}" ${acik ? '' : 'disabled'} aria-label="${ad}, ${fiyat} lira. ${acik ? 'Satın al' : neden}">${simge}<span class="etiket"><span>${ad}</span>${var_ ? '' : `<b>${fiyat}</b>`}<small>${acik ? 'Satın al' : neden}</small></span></button>`).join('');
+    $('#dukkanSoz').textContent = soz || (liste.some((x) => x.acik) ? `Hoş geldin ${o.ad}! Parlayan ürünlere basıp alabilirsin.` : 'Hoş geldin! Şimdilik alabileceğin bir şey yok, yine bekleriz.');
+    $('#dukkanCik').textContent = kartVar() ? 'Mağazadan çık' : 'Çık ve sırayı bitir';
+    Sahne.vitrinKur(d.sira, Motor.seviye(d, o), Object.fromEntries(liste.map((x) => [x.k, x.acik])), Object.fromEntries([...document.querySelectorAll('.urun')].map((b) => [b.dataset.urun, b])));
+    sakla(KAYIT, d);
+  }
+  // Kullanabileceği kartı olan oyuncu çıkınca tahtaya döner, sırası bitmez
+  const kartVar = () => Motor.siradaki(d).kartlar.some(({ id }) => Motor.kartKullanilabilir(d, id));
+  function dukkanAc() {
+    ekran('dukkan');
+    Sahne.goster($('#dukkanSahne'), 'dukkan', d.ayar.tahta, d.oyuncular.map((_, i) => bak(i)));
+    Ses.cal('kapi');
+    dukkanCiz();
+  }
+  async function urunAl(k) {
+    const once = { ...Motor.siradaki(d).madenler };
+    if (!(k === 'kutu' ? Motor.kutuAl(d) : Motor.kazmaAl(d, k))) return;
+    sakla(KAYIT, d); // sayfa o sırada yenilenirse alışveriş kaybolmasın
+    hareketli = true;
+    const o = Motor.siradaki(d);
+    $('#dukkanPara').textContent = `${o.para} lira`;
+    document.querySelectorAll('.urun').forEach((b) => { b.disabled = true; b.classList.remove('alinir'); });
+    let soz;
+    if (k === 'kutu') {
+      const cikan = Object.keys(once).find((m) => o.madenler[m] > once[m]);
+      Ses.cal('para');
+      await Sahne.kutuAc(cikan);
+      soz = cikan ? `Kutudan 1 ${d.ayar.madenler[cikan].ad} çıktı!` : 'Kutu boş çıktı. Bir dahaki sefere!';
+    } else {
+      Ses.cal('al');
+      await Sahne.kazmaGetir(k);
+      soz = `${d.ayar.kazmalar[k].ad} artık senin. Güle güle kullan!`;
+    }
+    hareketli = false;
+    if (acikEkran === 'dukkan') dukkanCiz(soz);
+  }
+  function dukkandanCik() {
+    Ses.cal('sira');
+    if (!kartVar()) Motor.sirayiBitir(d);
+    ekran('oyun');
   }
 
   document.addEventListener('click', (e) => {
@@ -179,8 +249,11 @@
     }
     if (b?.id === 'yardim') { Ses.cal('tik'); $('#bilgi').showModal(); return; }
     if (!b || hareketli) return;
+    if (b.dataset.urun) { urunAl(b.dataset.urun); return; }
+    if ('cik' in b.dataset) { dukkandanCik(); return; }
+    if ('gir' in b.dataset) { dukkanAc(); return; }
     if (b.dataset.ad) { Ses.cal('tik'); oyundaIsimAc(Number(b.dataset.ad)); return; }
-    const { sat, al, pes, kart, karar, hedef } = b.dataset;
+    const { sat, pes, kart, karar, hedef } = b.dataset;
     if (karar) {
       const yol = Motor.cezaKarari(d, karar === '1');
       sakla(KAYIT, d);
@@ -192,13 +265,11 @@
     const dolandirici = d?.hedef?.etki.dolandir || kart === 'dolandirici';
     let oldu; let ses;
     if (sat) { oldu = Motor.madenSat(d, sat); ses = 'para'; }
-    else if (al) { oldu = Motor.kazmaAl(d, al); ses = 'al'; }
     else if (kart || hedef) {
       oldu = kart ? Motor.kartKullan(d, kart) : Motor.hedefSec(d, Number(hedef));
       ses = d.asama === 'hedef' ? 'tik' : kart === 'birikim' ? 'maden' : dolandirici ? (sonuncu() === 'kotu' ? 'polis' : 'dolandir') : sonuncu() === 'iyi' ? 'maden' : 'tok';
     } else if ('hedefyok' in b.dataset) { oldu = Motor.hedefVazgec(d); ses = 'tik'; }
     else if (pes) { oldu = Motor.pesEt(d, Number(pes)); ses = d.oyuncular[pes].pes ? 'pes' : 'tik'; }
-    else if ('kutu' in b.dataset) { oldu = Motor.kutuAl(d); ses = sonuncu() === 'iyi' ? 'odul' : 'tok'; }
     else if ('hepsi' in b.dataset) {
       const o = Motor.siradaki(d);
       for (const m in o.madenler) oldu = Motor.madenSat(d, m, o.madenler[m]) || oldu;
@@ -482,13 +553,13 @@
     ekran('oyun');
   }
 
-  // Ekranlar arasında geçiş: 'giris', 'oyun', 'toren'
+  // Ekranlar arasında geçiş: 'giris', 'oyun', 'dukkan', 'toren'
   function ekran(ad) {
     acikEkran = ad;
     if (ad !== 'giris') sarki.pause(); // oyunda kendi sesleri duyulsun
     if (ad !== 'toren') Ses.sus();
     if (ad === 'oyun') Ses.hazirla(AYARLAR.nakarat.dosya); // tören gelince beklemesin
-    for (const e of ['giris', 'oyun', 'toren']) $(`#${e}`).hidden = e !== ad;
+    for (const e of ['giris', 'oyun', 'dukkan', 'toren']) $(`#${e}`).hidden = e !== ad;
     if (ad === 'giris') {
       $('#devam').hidden = !yarimOyun();
       $('#basla').className = yarimOyun() ? 'sade' : 'ana';
@@ -507,6 +578,7 @@
 
   $('#ad').append(Cizim.yazi('SALLA', 'tas', '#45454c'), Cizim.yazi('KAZ', 'altinBlok', '#8a5c0a'));
   document.documentElement.style.setProperty('--toprak', `url(${Cizim.dokuUrl('toprak')})`);
+  document.documentElement.style.setProperty('--tahta', `url(${Cizim.dokuUrl('tahta')})`);
   document.documentElement.style.setProperty('--tas', `url(${Cizim.dokuUrl('tas')})`);
   $('#at').onclick = zarAt;
   $('#basla').onclick = ayarlariAc;
@@ -536,14 +608,15 @@
   };
 
   const gorunusTamam = ({ oyuncular }) => oyuncular.every(({ gorunus: g }) => Cizim.YUZ[g?.yuz] && Cizim.OYUNCU[g.renk]);
-  // Yarım kalan oyun varsa hatırla (tahta değiştiyse eski kayıt geçersizdir)
-  const uygun = (k) => k?.oyuncular?.length >= 2 && k.oyuncular[0].kartlar && JSON.stringify(k.ayar?.tahta) === JSON.stringify(AYARLAR.tahta);
+  // Yarım kalan oyun varsa hatırla (tahta değiştiyse eski kayıt geçersizdir; boş kareler mağaza olmadan önceki oyunlar sürer)
+  const tahtaYazi = (t) => t?.map((x) => (x === 'bos' ? 'magaza' : x)).join();
+  const uygun = (k) => k?.oyuncular?.length >= 2 && k.oyuncular[0].kartlar && tahtaYazi(k.ayar?.tahta) === tahtaYazi(AYARLAR.tahta);
   const ac = (sicakKayit) => {
     d = [sicakKayit?.d, oku(KAYIT)].find(uygun);
     if (d) d.ayar = ayarKur((yol) => al(d.ayar, yol)); // yarım kalan oyun yeni kurallarla ve kendi fiyatlarıyla sürsün
     if (d && !gorunusTamam(d)) d.oyuncular.forEach((o) => { delete o.gorunus; });
     d?.oyuncular.forEach((o) => { o.sayac = { ...Motor.bosSayac(), ...o.sayac }; });
-    ekran(d && ['oyun', 'toren'].includes(sicakKayit?.acikEkran) ? 'oyun' : 'giris'); // oyun sırasında sayfa yenilendiyse doğrudan oyuna dön
+    ekran(d && ['oyun', 'dukkan', 'toren'].includes(sicakKayit?.acikEkran) ? 'oyun' : 'giris'); // oyun sırasında sayfa yenilendiyse doğrudan oyuna dön
   };
   const sicak = window.claude?.hot;
   sicak?.snapshot(() => ({ d, acikEkran }));

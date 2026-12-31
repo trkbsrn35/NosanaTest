@@ -71,6 +71,7 @@ const Ses = (() => {
     ceza: (c, o, t) => { ezgi(c, o, t, [62, 58, 55, 50], 0.13, { ses: 0.12 }); ezgi(c, o, t, [50, 46, 43, 38], 0.13, { tur: 'sawtooth', ses: 0.07 }); },
     para: (c, o, t) => { ton(c, o, { f: nota(83), t, sure: 0.07, ses: 0.13 }); ton(c, o, { f: nota(88), t: t + 0.07, sure: 0.3, ses: 0.13 }); },
     al: (c, o, t) => { hisirti(c, o, { f: 2600, q: 5, t, sure: 0.12, ses: 0.5 }); ezgi(c, o, t + 0.06, [60, 64, 67, 72, 76], 0.06); },
+    kapi: (c, o, t) => { hisirti(c, o, { f: 320, f2: 900, q: 4, t, sure: 0.22, ses: 0.4 }); ezgi(c, o, t + 0.16, [88, 84], 0.16, { tur: 'triangle', ses: 0.22 }); }, // mağaza kapısının çanı
     dolandir: (c, o, t) => ezgi(c, o, t, [57, 58, 57, 60, 57, 63], 0.09, { sure: 0.07, ses: 0.12 }),
     polis: (c, o, t) => { for (let i = 0; i < 4; i++) ton(c, o, { f: i % 2 ? 880 : 640, f2: i % 2 ? 640 : 880, t: t + i * 0.2, sure: 0.21, ses: 0.12 }); },
     sira: (c, o, t) => ezgi(c, o, t, [69, 74], 0.09, { tur: 'triangle', ses: 0.24 }),

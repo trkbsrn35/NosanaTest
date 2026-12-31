@@ -528,11 +528,128 @@ const Sahne = (() => {
     konfeti();
   }
 
+  // ---- Mağazanın içi ----
+  // Geniş ekranda dört kazma tek rafta, dar ekranda ikişerli iki rafta durur. Şans kutusu tezgâhtadır.
+  const ODA_GENIS = {
+    alan: [-0.97, 0.97, -0.68, 0.86], raflar: [74], rafEn: 184, yuvalar: [[-66, 74], [-22, 74], [22, 74], [66, 74]], tezgah: [-30, 82], kutu: 54, satici: 4, oyuncu: -56,
+    noktalar: [[-90, UST - 2, 26], [90, UST - 2, 26], [-94, 124, -20], [94, 124, -20]],
+  };
+  const ODA_DAR = {
+    alan: [-0.97, 0.97, -0.6, 0.86], raflar: [136, 79], rafEn: 96, yuvalar: [[-24, 136], [24, 136], [-24, 79], [24, 79]], tezgah: [-20, 50], kutu: 29, satici: -4, oyuncu: -36,
+    noktalar: [[-48, UST - 2, 26], [50, UST - 2, 26], [-50, 186, -20], [50, 186, -20]],
+  };
+  let odaOlcu, oda, urunler = {}, satici, solukMalzeme, urunDugmeleri = {}, vitrin = null;
+  const odaSec = () => (kap.clientWidth / kap.clientHeight < 0.95 ? ODA_DAR : ODA_GENIS);
+  function odaKur() {
+    if (oda) { if (satici) oda.remove(satici); dunya.remove(oda); oda.traverse((n) => n.geometry?.dispose()); }
+    const { raflar, rafEn, yuvalar, tezgah: [t0, t1], kutu: kx, satici: sx } = odaOlcu;
+    solukMalzeme ||= Object.assign(malzeme.clone(), { color: new THREE.Color('#a39b92'), transparent: true, opacity: 0.6 });
+    const kabuk = yigin(); // duvarlar ve yer gölge düşürmez
+    kabuk.kutu(-240, UST - 8, -40, 480, 8, 160, 'tahta', '#c9a377', true).kutu(-240, UST, -44, 480, 260, 4, 'tahta', '#7d5f45', true).kutu(-240, UST, -40, 480, 12, 1, 'tas', '#8d8880');
+    const y = yigin();
+    y.kutu(-52, UST, 14, 104, 0.6, 46, 'bez', '#8a62c4').kutu(-47, UST + 0.6, 18, 94, 0.3, 38, 'bez', '#a3b23e'); // halı
+    // Raf dolabı
+    const ust = raflar[0] + 42;
+    for (const x of [-rafEn / 2 - 4, rafEn / 2]) y.kutu(x, UST, -40, 4, ust - UST, 18, 'odun');
+    y.kutu(-rafEn / 2, UST, -40, rafEn, ust - UST, 2, 'tahta', '#f0d9b8', true);
+    for (const r of raflar) y.kutu(-rafEn / 2, r - 3, -40, rafEn, 3, 18, 'tahta', '#ffe9c4');
+    y.kutu(-rafEn / 2 - 8, ust, -41, rafEn + 16, 4, 24, 'odun').kutu(-rafEn / 2 - 8, ust + 4, -41, rafEn + 16, 7, 22, 'tente', '#ffffff', true);
+    // Yanlardaki eşyalar (geniş ekranda görünür): fıçı, sandıklar, cevher yığını, pencere
+    for (const x of [-124, -146]) y.kutu(x, UST, -30, 18, 24, 18, 'odun', '#d8b48a').kutu(x - 1, UST + 5, -31, 20, 2, 20, 'metal').kutu(x - 1, UST + 17, -31, 20, 2, 20, 'metal');
+    y.kutu(112, UST, -32, 22, 20, 22, 'tahta').kutu(136, UST, -30, 18, 16, 18, 'tahta', '#e3c497').kutu(115, UST + 20, -30, 16, 16, 16, 'cevher-altin').kutu(137, UST + 16, -29, 14, 14, 14, 'cevher-elmas');
+    for (const x of [-150, 112]) y.kutu(x, 62, -40, 38, 34, 1.5, 'odun').kutu(x + 3, 65, -39, 32, 28, 1, 'duz', '#8fd6ee').kutu(x + 18, 65, -38.4, 2, 28, 1, 'odun').kutu(x + 3, 78, -38.4, 32, 2, 1, 'odun');
+    // Tezgâh
+    y.kutu(t0 + 2, UST, 8, t1 - t0 - 4, 20, 16, 'odun').kutu(t0, UST + 20, 6, t1 - t0, 3, 20, 'tahta', '#ffe9c4');
+    const [tavan, dolap] = [kabuk.bitir(false), y.bitir()];
+    oda = grup(tavan, dolap);
+    // Ürünler: arkalarında alınabilirse yanan sarı bir pano
+    urunler = {};
+    const pano = (w, h) => new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.6), new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: 0.6 }));
+    KAZMA_SIRASI.slice(1).forEach((k, i) => {
+      const [x, r] = yuvalar[i];
+      const n = yigin().kabart(HARITA.kazma, { ...RENK[k], ...SAP }, -16, -16, -1.5, 3, 2).bitir();
+      const isik = pano(37, 37);
+      isik.position.set(x, r + 19, -37);
+      n.position.set(x, r + 17, -29);
+      urunler[k] = { n, isik, x, y: r + 17, z: -29, kose: [x - 19, x + 19, r - 17, r + 38, -21] };
+      oda.add(n, isik);
+    });
+    const govde = yigin().kutu(-12, 0, -8, 24, 10, 16, 'tahta').kutu(-12.5, 0, -8.5, 3, 10.4, 17, 'metal').kutu(9.5, 0, -8.5, 3, 10.4, 17, 'metal').bitir();
+    const kapak = yigin().kutu(-12, 0, 0, 24, 6, 16, 'tahta', '#ffdca8').kutu(-12.5, 0, -0.5, 3, 6.5, 17, 'metal').kutu(9.5, 0, -0.5, 3, 6.5, 17, 'metal').kutu(-2.5, -3, 16, 5, 6, 1, 'altinBlok').bitir();
+    kapak.position.set(0, 10, -8);
+    const sandik = grup(govde, kapak);
+    const isik = pano(30, 21);
+    sandik.position.set(kx, UST + 23, 16); isik.position.set(kx, UST + 33.5, 7);
+    sandik.scale.setScalar(0.9);
+    urunler.kutu = { n: sandik, kapak, isik, x: kx, y: UST + 23, z: 16, kose: [kx - 18, kx + 18, UST - 2, UST + 42, 26] };
+    oda.add(sandik, isik);
+    // Dükkâncı tezgâhın arkasında
+    satici ||= piyonKur(9, { yuz: 5, renk: 4 });
+    satici.position.set(sx, UST + 13, -6); satici.scale.setScalar(1.25); satici.rotation.set(0, 0, 0); satici.userData.kafa.rotation.x = -0.05;
+    oda.add(satici);
+    dunya.add(oda);
+    vitriniBoya();
+  }
+  const malzemeVer = (n, m) => n.traverse((x) => { if (x.isMesh) x.material = m; });
+  function vitriniBoya() {
+    if (!vitrin) return;
+    for (const k in urunler) {
+      const acik = vitrin.acik[k];
+      malzemeVer(urunler[k].n, acik ? malzeme : solukMalzeme);
+      urunler[k].isik.visible = Boolean(acik);
+    }
+    piyonlar.forEach((p, i) => {
+      p.visible = i === vitrin.sira;
+      if (!p.visible) return;
+      p.position.set(odaOlcu.oyuncu, UST, 20); p.scale.setScalar(1.25); p.rotation.set(0, 0.35, 0); p.userData.kafa.rotation.x = -0.05; poz(p, 0);
+      aletVer(p, KAZMA_SIRASI[vitrin.seviye]);
+    });
+  }
+  // Mağazadaki durumu gösterir. acik: { tahta: true, ... kutu: true } alınabilenler; dugmeler: aynı adlarla HTML düğmeleri
+  function vitrinKur(sira, seviye, acik, dugmeler) {
+    vitrin = { sira, seviye, acik }; urunDugmeleri = dugmeler;
+    if (!calisiyor) return;
+    vitriniBoya(); etiketleriYerlestir(); boya();
+  }
+  // Satın alınan kazma raftan madencinin eline uçar
+  async function kazmaGetir(k) {
+    if (!calisiyor || hareketsiz.matches) return;
+    const { n, isik, x, y, z } = urunler[k]; const p = piyonlar[vitrin.sira];
+    isik.visible = false;
+    await gecis(700, (t) => {
+      const e = yumusak(t);
+      n.position.set(x + (p.position.x + 9 - x) * e, y + (UST + 16 - y) * e + Math.sin(t * Math.PI) * 22, z + (26 - z) * e);
+      n.rotation.y = t * Math.PI * 4; n.scale.setScalar(1 - e * 0.6);
+    });
+    kirinti(p.position.x + 8, UST + 20, 26, ['#ffd84a', '#ffffff', RENK[k].m, RENK[k].l], 30);
+    aletVer(p, k);
+    n.position.set(x, y, z); n.rotation.y = 0; n.scale.setScalar(1);
+    malzemeVer(n, solukMalzeme);
+    await gecis(520, (t) => { p.position.y = UST + Math.abs(Math.sin(t * Math.PI * 2)) * 8; p.userData.solK.rotation.x = p.userData.sagK.rotation.x = -2.6 * Math.sin(t * Math.PI); });
+  }
+  // Sandık sallanıp açılır, içinden maden fırlar (cikan boşsa yalnızca toz)
+  async function kutuAc(cikan) {
+    if (!calisiyor || hareketsiz.matches) return;
+    const { n, kapak, x, y, z } = urunler.kutu;
+    await gecis(600, (t) => { n.rotation.z = Math.sin(t * Math.PI * 8) * 0.12 * (1 - t); });
+    await gecis(260, (t) => { kapak.rotation.x = -1.9 * t; });
+    kirinti(x, y + 14, z, cikan ? [RENK[cikan].m, RENK[cikan].l, '#ffd84a'] : ['#9b9088', '#cfc6ba'], cikan ? 36 : 14);
+    if (cikan) {
+      const b = yigin().kutu(-8, -8, -8, 16, 16, 16, `cevher-${cikan}`).bitir();
+      oda.add(b);
+      Ses.cal('maden', cikan);
+      await gecis(1000, (t) => { b.position.set(x, y + 10 + Math.sin(Math.min(1, t * 1.6) * Math.PI / 2) * 24, z + 6); b.rotation.y = t * 7; b.scale.setScalar(0.4 + Math.min(1, t * 2) * 0.6); });
+      oda.remove(b); b.geometry.dispose();
+    } else { Ses.cal('tok'); await gecis(600, () => {}); }
+    await gecis(200, (t) => { kapak.rotation.x = -1.9 * (1 - t); });
+  }
+
   // ---- Kamera ----
   const POZ = {
     // aci: yukarıdan bakış; alan: görüntünün ekranda kaplayacağı yer [sol, sağ, alt, üst] (-1..1)
     oyun: { aci: 1.02, bakisAcisi: 15, alan: [-0.985, 0.985, -0.96, 0.98] },
     giris: { aci: 0.27, bakisAcisi: 34, noktalar: [[-57, 0, 104], [57, 0, 104], [-10, 58, -28], [10, 58, -28]], alan: [-0.95, 0.95, -0.86, 0.06] },
+    dukkan: { aci: 0.13, bakisAcisi: 26 },
     toren: { aci: 0.2, bakisAcisi: 28, noktalar: [[-44, 0, 40], [44, 0, 40], [-38, 74, -20], [38, 74, -20]], alan: [-0.96, 0.96, -0.62, 0.34] },
   };
   const v3 = (() => { const v = []; return (i) => (v[i] ||= new THREE.Vector3()); })();
@@ -549,9 +666,9 @@ const Sahne = (() => {
     etiketleriYerlestir();
   }
   function kamerayiSigdir(yon) {
-    const aci = egim; const { alan } = POZ[kip];
+    const aci = egim; const { alan } = kip === 'dukkan' ? odaOlcu : POZ[kip];
     let doluluk = 1; // boy / en: 1'den küçükse yükseklikte yer var
-    const noktalar = POZ[kip].noktalar || olcu.noktalar;
+    const noktalar = POZ[kip].noktalar || (kip === 'dukkan' ? odaOlcu : olcu).noktalar;
     const bakis = v3(0).set(Math.sin(yon) * Math.cos(aci), Math.sin(aci), Math.cos(yon) * Math.cos(aci));
     const hedef = v3(1).set(0, 10, 0);
     let uzak = 500;
@@ -573,6 +690,16 @@ const Sahne = (() => {
     return doluluk;
   }
   function etiketleriYerlestir() {
+    if (kip === 'dukkan') { // ürün düğmeleri raftaki yerlerinin tam üstüne oturur
+      const [w, h] = [tuval.clientWidth, tuval.clientHeight];
+      for (const k in urunDugmeleri) {
+        const [x0, x1, y0, y1, z] = urunler[k].kose; const st = urunDugmeleri[k].style;
+        const a = v3(2).set(x0, y1, z).project(kamera); const [sol, tepe] = [((a.x + 1) * w) / 2, ((1 - a.y) * h) / 2];
+        const b = v3(2).set(x1, y0, z).project(kamera); const [sag, dip] = [((b.x + 1) * w) / 2, ((1 - b.y) * h) / 2];
+        st.transform = `translate(${sol.toFixed(1)}px, ${tepe.toFixed(1)}px)`; st.width = `${(sag - sol).toFixed(1)}px`; st.height = `${(dip - tepe).toFixed(1)}px`;
+      }
+      return;
+    }
     if (kip !== 'oyun') return;
     const [w, h] = [tuval.clientWidth, tuval.clientHeight];
     if (!etiketKabi) return;
@@ -633,6 +760,14 @@ const Sahne = (() => {
       });
       if (kaide.visible) piyonlar.forEach((p, i) => { if (!torenSira.includes(i) && torenSira.length) kollar(p, -1.1 - Math.abs(Math.sin(s * 9 + i)) * 0.5); });
       kupa.rotation.y = Math.sin(s * 1.6) * 0.7;
+    } else if (kip === 'dukkan') {
+      for (const k in urunler) {
+        const { n, isik } = urunler[k];
+        if (gecisler.size || !vitrin?.acik[k]) continue; // yalnızca alınabilenler kıpırdar ve yanar
+        if (k !== 'kutu') n.rotation.y = Math.sin(s * 1.6 + n.position.x) * 0.45;
+        isik.material.opacity = 0.5 + Math.sin(s * 4.8) * 0.25;
+      }
+      satici.userData.kafa.rotation.y = Math.sin(s * 0.9) * 0.3; satici.userData.solK.rotation.x = Math.min(0, Math.sin(s * 1.1)) * 1.2;
     } else vagon.position.z = olcu.vagon + Math.sin(s * 0.4) * 5;
     piyonlar.forEach((p) => { p.userData.kafa.rotation.y = Math.sin(s * 0.8 + p.userData.faz * 2) * 0.25; });
 
@@ -649,7 +784,7 @@ const Sahne = (() => {
     if (kirintiAgi.instanceColor) kirintiAgi.instanceColor.needsUpdate = true;
 
     if (!surukleme) savrulma = Math.abs(savrulma) < 0.002 ? 0 : savrulma * (1 - Math.min(1, dt * 5));
-    const yon = (kip !== 'oyun' ? Math.sin(s * 0.18) * 0.16 : 0) + savrulma;
+    const yon = kip === 'dukkan' ? savrulma * 0.3 : (kip !== 'oyun' ? Math.sin(s * 0.18) * 0.16 : 0) + savrulma;
     if (yon !== sonYon) { sonYon = yon; kamerayiKur(yon); }
     boya();
   }
@@ -675,6 +810,7 @@ const Sahne = (() => {
       piyonlariYerlestir(sonYerler, sonBatan, sonSira);
       etiketleriKur();
     }
+    if (kip === 'dukkan' && odaSec() !== odaOlcu) { hepsiniBitir(); odaOlcu = odaSec(); odaKur(); }
     cizer.setPixelRatio(Math.min(devicePixelRatio, 2));
     cizer.setSize(kap.clientWidth, kap.clientHeight, false);
     kamera.aspect = kap.clientWidth / kap.clientHeight;
@@ -743,11 +879,15 @@ const Sahne = (() => {
     gecisler.clear(); kirintilar = [];
     dunyaKur(tahta);
     toren.visible = kip === 'toren';
-    ada.visible = tahtaGrubu.visible = vagon.visible = !toren.visible;
+    ada.visible = tahtaGrubu.visible = vagon.visible = kip === 'giris' || kip === 'oyun';
+    bulutlar.forEach((b) => { b.visible = kip !== 'dukkan'; });
+    vitrin = null; urunDugmeleri = {};
     piyonlar.forEach((p) => dunya.remove(p));
     piyonlar = gorunusler.map((g, i) => piyonKur(i, g));
     zarlariKoy(kip === 'giris' ? [6, 5] : [6]);
     cekilen.visible = false;
+    if (kip === 'dukkan') { odaOlcu = odaSec(); odaKur(); }
+    if (oda) oda.visible = kip === 'dukkan';
     if (kip !== 'oyun') {
       isaret.visible = ok.visible = false;
       zarlar.forEach((z) => { z.visible = false; });
@@ -780,7 +920,7 @@ const Sahne = (() => {
 
   return {
     dans: (saat) => { dansSaati = saat; }, // giriş sayfasındaki madenciler şarkıyla dans eder
-    goster, etiketle, kursuyeCik, odulVer, yuru, kaz, kartCek, zarlariKoy, zarYuvarla,
+    goster, vitrinKur, kazmaGetir, kutuAc, etiketle, kursuyeCik, odulVer, yuru, kaz, kartCek, zarlariKoy, zarYuvarla,
     yerlestir: (...a) => { if (calisiyor) { piyonlariYerlestir(...a); if (hareketsiz.matches) { const p = ok.userData.p; if (p) ok.position.set(p.position.x, p.position.y + 30 * p.scale.x + 3, p.position.z); boya(); } } },
     aletler: (seviyeler) => { if (calisiyor) seviyeler.forEach((s, i) => aletVer(piyonlar[i], KAZMA_SIRASI[s])); },
   };

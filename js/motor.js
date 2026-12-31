@@ -426,6 +426,8 @@ const Motor = (() => {
 
   const burada = (d, tur) => d.asama === 'karar' && kare(d) === tur && !siradaki(d).batti;
 
+  const magazada = (d) => burada(d, 'magaza');
+
   function madenSat(d, m, adet = 1) {
     const o = siradaki(d);
     if (!burada(d, 'kuyumcu') || !(adet > 0) || !(o.madenler[m] >= adet)) return false;
@@ -492,7 +494,7 @@ const Motor = (() => {
   }
 
   return {
-    yeniOyun, zarAt, kartZari, madenSat, kazmaAl, kutuAl, sirayiBitir, pesEt, oyunuBitir, siralama, odulleriSec, bosSayac, cezaKarari, kartKullan,
+    yeniOyun, zarAt, kartZari, madenSat, kazmaAl, kutuAl, magazada, sirayiBitir, pesEt, oyunuBitir, siralama, odulleriSec, bosSayac, cezaKarari, kartKullan,
     kartKullanilabilir, kartBul, hedefler, hedefSec, hedefVazgec,
     siradaki, kare, seviye, zenginlik, kazmaAlinabilir,
   };

@@ -18,9 +18,9 @@ button:disabled { cursor: default; opacity: .5; }
 .ana { background: var(--yesil); }
 
 #giris { position: relative; min-height: 100%; display: flex; justify-content: center; align-items: flex-start; overflow: hidden; padding: clamp(24px, 6vh, 64px) 16px; text-align: center; background: linear-gradient(#ffe98a, #ffe98a) 92% 44% / clamp(60px, 9vw, 110px) clamp(60px, 9vw, 110px) no-repeat, linear-gradient(#58a7ea, #b9e2fa 75%, #d8f0fc); }
-#sahne, #torenSahne { position: absolute; inset: 0; }
+#sahne, #torenSahne, #dukkanSahne { position: absolute; inset: 0; }
 canvas { display: block; touch-action: pan-y; }
-#sahne > canvas, #tahta > canvas, #torenSahne > canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+#sahne > canvas, #tahta > canvas, #torenSahne > canvas, #dukkanSahne > canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
 #kapak { position: relative; display: grid; justify-items: center; gap: clamp(12px, 2.2vh, 20px); pointer-events: none; }
 #kapak button { pointer-events: auto; font-size: 34px; min-height: 64px; padding: 10px 36px; }
 #ad { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 1.6vw, 26px) clamp(20px, 3vw, 44px); }
@@ -82,6 +82,34 @@ article li { display: flex; align-items: center; gap: 2px; font-size: 20px; line
 .pes { min-height: 26px; padding: 1px 8px; opacity: .75; } .pes .px { width: 16px; } .pes[aria-pressed=true] { background: #b3261e; opacity: 1; }
 @media (pointer: coarse) { .pes { min-height: 44px; } }
 .eldekiler { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; } .eldekiler span { background: #b83268; color: #fff; padding: 0 6px; font-size: 16px; }
+/* Mağazanın içi: raflar 3 boyutlu sahnede, tıklanan ürün düğmeleri onların üstünde */
+#dukkan { position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; background: #2a1c12; }
+#dukkan::before, #dukkan::after { content: ""; position: absolute; z-index: 3; top: 0; bottom: 0; width: 50.5%; background: linear-gradient(#0003, #0003), var(--tahta) 0 0 / 96px; border: 6px solid #3d2611; pointer-events: none; animation: kapisol .75s .1s ease-in both; }
+#dukkan::before { left: 0; } #dukkan::after { right: 0; animation-name: kapisag; }
+@keyframes kapisol { to { transform: translateX(-101%); visibility: hidden; } } @keyframes kapisag { to { transform: translateX(101%); visibility: hidden; } }
+.dukkanust, .dukkanalt { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px 14px; padding: 10px 14px; pointer-events: none; } .dukkanust button, .dukkanalt button { pointer-events: auto; }
+.dukkanust { justify-content: space-between; } .dukkanust #dukkanPara { margin-left: auto; }
+.dukkanust h2 { background: #17110de6; border: 3px solid #15110f; padding: 3px 14px 3px 8px; display: flex; align-items: center; gap: 10px; font-size: clamp(26px, 3.4vw, 38px); text-shadow: 3px 3px 0 #0009; overflow-wrap: anywhere; } .dukkanust h2 .px { width: 38px; flex: none; }
+#dukkanPara { background: #17110de6; border: 3px solid var(--sari); padding: 4px 14px; font-size: clamp(26px, 3vw, 36px); line-height: 1; color: var(--sari); white-space: nowrap; }
+#dukkanPara.degisti { animation: parla .5s; } @keyframes parla { 40% { transform: scale(1.18); background: #7a5a0a; } }
+.dukkanalt { justify-content: center; flex-wrap: wrap; padding-bottom: 16px; }
+#dukkanSoz { background: var(--yazi); color: var(--murekkep); border: 3px solid #15110f; padding: 8px 16px; font-size: 23px; line-height: 1.1; max-width: 30em; }
+#dukkanCik { font-size: 27px; min-height: 54px; padding: 8px 24px; }
+#urunler { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.urun { position: absolute; left: 0; top: 0; pointer-events: auto; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0; background: none; border: 0; box-shadow: none; text-shadow: none; }
+.urun:hover:not(:disabled) { filter: none; } .urun:disabled { opacity: 1; }
+.urun > .px { display: none; }
+.etiket { width: 100%; display: grid; justify-items: center; gap: 1px; padding: 5px 4px 6px; border: 3px solid #15110f; background: #4a4038; color: #cfc6ba; font-size: clamp(17px, 1.75vw, 23px); line-height: .95; text-align: center; }
+.etiket b { font-weight: 400; font-size: 1.3em; line-height: .9; } .etiket small { font-size: clamp(16px, .82em, 19px); }
+.urun.var .etiket { background: #2c4a2a; color: #cfe8c6; }
+.urun.alinir .etiket { background: var(--yesil); color: #fff; text-shadow: 2px 2px 0 #0006; } .urun.alinir .etiket b { color: var(--sari); }
+.urun.alinir { outline: 4px solid var(--sari); animation: yan 1.3s ease-in-out infinite; } .urun.alinir:hover .etiket { filter: brightness(1.15); } .urun.alinir:focus-visible { outline: 6px solid #fff; }
+@keyframes yan { 50% { box-shadow: 0 0 26px 6px #ffe04acc, inset 0 0 22px #ffe04a66; } }
+@media (prefers-reduced-motion: reduce) { #dukkan::before, #dukkan::after { display: none; } .urun.alinir, #dukkanPara.degisti { animation: none; } }
+@media (max-height: 480px) { .etiket { font-size: 15px; padding: 2px; border-width: 2px; } .etiket small { font-size: 14px; } .dukkanust, .dukkanalt { padding: 5px 10px; } #dukkanSoz { font-size: 18px; padding: 4px 10px; } #dukkanCik { font-size: 21px; min-height: 44px; padding: 4px 16px; } }
+/* 3 boyut açılamazsa ürünler düz bir liste olur */
+.ucboyutsuz #dukkan { height: auto; min-height: 100%; justify-content: flex-start; } .ucboyutsuz #urunler { position: static; order: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 14px; } .ucboyutsuz .dukkanalt { order: 2; }
+.ucboyutsuz .urun { position: static; } .ucboyutsuz .urun > .px { display: block; width: 96px; margin: 8px; } .ucboyutsuz .urun:disabled > .px { opacity: .35; }
 /* Ödül töreni: yazı üstte, düğmeler altta, sahne arkada */
 #toren { position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 10px; padding: clamp(10px, 3vh, 28px) 12px; text-align: center; background: linear-gradient(#20264d, #5b4a86 60%, #c98a8a); }
 #torenYazi { position: relative; background: #17110df5; border: 3px solid var(--sari); padding: 10px 18px; display: grid; gap: 5px; justify-items: center; font-size: 20px; line-height: 1.1; max-width: min(560px, 100%); max-height: 50%; overflow-y: auto; }
